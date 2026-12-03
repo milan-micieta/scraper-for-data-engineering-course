@@ -1,0 +1,347 @@
+SET
+SET
+Timing is on.
+RESET
+Time: 0,548 ms
+RESET
+Time: 0,377 ms
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Seq Scan on flight_prices  (cost=0.00..12210.48 rows=1760 width=30) (actual time=0.019..33.388 rows=2565 loops=1)
+   Filter: (((destination)::text = 'milan-italy'::text) AND ((departure_time)::date = '2026-12-15'::date))
+   Rows Removed by Filter: 349348
+ Planning Time: 1.088 ms
+ Execution Time: 33.503 ms
+(5 rows)
+
+Time: 38,007 ms
+                                                                                                    QUERY PLAN                                                                                                    
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_flight_prices_route on flight_prices  (cost=0.42..4586.70 rows=3132 width=30) (actual time=0.033..1.421 rows=2565 loops=1)
+   Index Cond: (((destination)::text = 'milan-italy'::text) AND (departure_time >= '2026-12-15 00:00:00'::timestamp without time zone) AND (departure_time < '2026-12-16 00:00:00'::timestamp without time zone))
+ Planning Time: 0.152 ms
+ Execution Time: 1.515 ms
+(4 rows)
+
+Time: 2,758 ms
+                                                                                                  QUERY PLAN                                                                                                  
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Join
+   Hash Cond: ((k.departure_time = r.departure_time) AND ((k.scraped_at)::date = (r.scraped_at)::date))
+   ->  Seq Scan on flight_prices k
+         Filter: ((departure_time >= '2026-12-24 00:00:00'::timestamp without time zone) AND (departure_time < '2026-12-25 00:00:00'::timestamp without time zone) AND ((origin)::text = 'Vienna, AT'::text))
+   ->  Hash
+         ->  Seq Scan on flight_prices r
+               Filter: ((origin)::text = 'Vienna'::text)
+(7 rows)
+
+Time: 2,336 ms
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.00..11383.49 rows=1 width=49) (actual time=37.866..37.868 rows=1 loops=1)
+   ->  Seq Scan on flight_prices  (cost=0.00..11330.69 rows=21113 width=22) (actual time=0.007..32.595 rows=61412 loops=1)
+         Filter: (((source)::text = 'ryanair'::text) AND ((origin)::text = 'Vienna'::text))
+         Rows Removed by Filter: 290501
+ Planning Time: 0.290 ms
+ Execution Time: 37.899 ms
+(6 rows)
+
+Time: 39,439 ms
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.00..11383.49 rows=1 width=49) (actual time=32.251..32.252 rows=1 loops=1)
+   ->  Seq Scan on flight_prices  (cost=0.00..11330.69 rows=21113 width=22) (actual time=0.006..27.878 rows=61412 loops=1)
+         Filter: (((source)::text = 'ryanair'::text) AND ((origin)::text = 'Vienna'::text))
+         Rows Removed by Filter: 290501
+ Planning Time: 0.115 ms
+ Execution Time: 32.271 ms
+(6 rows)
+
+Time: 33,274 ms
+                                                                                                       QUERY PLAN                                                                                                       
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on flight_prices  (cost=2201.15..8973.36 rows=41155 width=110) (actual time=5.302..12.383 rows=40040 loops=1)
+   Recheck Cond: (((destination)::text = 'milan-italy'::text) AND (departure_time >= '2026-12-01 00:00:00'::timestamp without time zone) AND (departure_time < '2026-12-08 00:00:00'::timestamp without time zone))
+   Heap Blocks: exact=4115
+   Buffers: shared hit=4528
+   ->  Bitmap Index Scan on idx_flight_prices_route  (cost=0.00..2190.86 rows=41155 width=0) (actual time=4.544..4.545 rows=40040 loops=1)
+         Index Cond: (((destination)::text = 'milan-italy'::text) AND (departure_time >= '2026-12-01 00:00:00'::timestamp without time zone) AND (departure_time < '2026-12-08 00:00:00'::timestamp without time zone))
+         Buffers: shared hit=413
+ Planning:
+   Buffers: shared hit=18
+ Planning Time: 0.201 ms
+ Execution Time: 14.517 ms
+(11 rows)
+
+Time: 15,744 ms
+                                                                                                QUERY PLAN                                                                                                
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Only Scan using idx_flight_prices_route on flight_prices  (cost=0.42..2602.41 rows=41155 width=16) (actual time=0.117..5.442 rows=40040 loops=1)
+   Index Cond: ((destination = 'milan-italy'::text) AND (departure_time >= '2026-12-01 00:00:00'::timestamp without time zone) AND (departure_time < '2026-12-08 00:00:00'::timestamp without time zone))
+   Heap Fetches: 0
+   Buffers: shared hit=414
+ Planning Time: 0.064 ms
+ Execution Time: 6.838 ms
+(6 rows)
+
+Time: 7,907 ms
+                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=13115.97..13294.74 rows=71509 width=110) (actual time=72.148..88.312 rows=71727 loops=1)
+   Sort Key: price, departure_time
+   Sort Method: external merge  Disk: 9016kB
+   ->  Index Scan using idx_flight_prices_scraped_at on flight_prices  (cost=0.42..3192.26 rows=71509 width=110) (actual time=0.014..7.111 rows=71727 loops=1)
+         Index Cond: (scraped_at >= '2026-11-01 00:00:00+00'::timestamp with time zone)
+ Planning Time: 0.136 ms
+ Execution Time: 91.149 ms
+(7 rows)
+
+Time: 92,838 ms
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=8957.97..9136.74 rows=71509 width=24) (actual time=52.209..61.724 rows=71727 loops=1)
+   Sort Key: price, departure_time
+   Sort Method: external merge  Disk: 2680kB
+   ->  Index Scan using idx_flight_prices_scraped_at on flight_prices  (cost=0.42..3192.26 rows=71509 width=24) (actual time=0.024..8.983 rows=71727 loops=1)
+         Index Cond: (scraped_at >= '2026-11-01 00:00:00+00'::timestamp with time zone)
+ Planning Time: 0.065 ms
+ Execution Time: 64.110 ms
+(7 rows)
+
+Time: 65,250 ms
+                                                                                    QUERY PLAN                                                                                     
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Subquery Scan on x  (cost=12290.63..12883.29 rows=70 width=30) (actual time=48.592..51.623 rows=71 loops=1)
+   Filter: (x.rn = 1)
+   ->  WindowAgg  (cost=12290.63..12708.98 rows=13945 width=66) (actual time=48.590..51.609 rows=71 loops=1)
+         Run Condition: (row_number() OVER (?) <= 1)
+         ->  Sort  (cost=12290.63..12325.49 rows=13945 width=58) (actual time=48.544..49.128 rows=14056 loops=1)
+               Sort Key: flight_prices.origin, flight_prices.destination, flight_prices.departure_time, flight_prices.source, flight_prices.scraped_at DESC, flight_prices.id DESC
+               Sort Method: quicksort  Memory: 1635kB
+               ->  Seq Scan on flight_prices  (cost=0.00..11330.69 rows=13945 width=58) (actual time=0.009..19.121 rows=14056 loops=1)
+                     Filter: ((departure_time >= '2026-12-20 00:00:00'::timestamp without time zone) AND (departure_time < '2026-12-27 00:00:00'::timestamp without time zone))
+                     Rows Removed by Filter: 337857
+ Planning Time: 0.194 ms
+ Execution Time: 51.790 ms
+(12 rows)
+
+Time: 54,097 ms
+                  variant                  | letov 
+-------------------------------------------+-------
+ OK: filter von (aktualne pod 30 EUR)      |   133
+ ZLE: filter dnu (niekedy boli pod 30 EUR) |   282
+(2 rows)
+
+Time: 997,596 ms
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=28477.28..201740.52 rows=725 width=68) (actual time=152.178..17793.354 rows=91 loops=1)
+   Group Key: ((k.departure_time)::date)
+   ->  Merge Join  (cost=28477.28..158465.26 rows=5767860 width=14) (actual time=140.371..11875.350 rows=67558001 loops=1)
+         Merge Cond: (((r.departure_time)::date) = ((k.departure_time)::date))
+         ->  Sort  (cost=12847.23..12900.01 rows=21113 width=13) (actual time=69.426..80.200 rows=61412 loops=1)
+               Sort Key: ((r.departure_time)::date)
+               Sort Method: external merge  Disk: 1808kB
+               ->  Seq Scan on flight_prices r  (cost=0.00..11330.69 rows=21113 width=13) (actual time=16.885..53.206 rows=61412 loops=1)
+                     Filter: (((source)::text = 'ryanair'::text) AND ((origin)::text = 'Vienna'::text))
+                     Rows Removed by Filter: 290501
+         ->  Sort  (cost=15630.05..15766.65 rows=54638 width=13) (actual time=70.730..6084.485 rows=67559155 loops=1)
+               Sort Key: ((k.departure_time)::date)
+               Sort Method: external sort  Disk: 2768kB
+               ->  Seq Scan on flight_prices k  (cost=0.00..11330.69 rows=54638 width=13) (actual time=0.023..41.377 rows=82871 loops=1)
+                     Filter: (((source)::text = 'kiwi'::text) AND ((origin)::text = 'Vienna, AT'::text))
+                     Rows Removed by Filter: 269042
+ Planning Time: 0.148 ms
+ JIT:
+   Functions: 18
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 1.215 ms, Inlining 0.000 ms, Optimization 0.568 ms, Emission 16.382 ms, Total 18.165 ms
+ Execution Time: 17829.800 ms
+(22 rows)
+
+Time: 17831,305 ms (00:17,831)
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Join  (cost=23331.04..23364.57 rows=2628 width=68) (actual time=77.566..77.590 rows=91 loops=1)
+   Merge Cond: (((flight_prices.departure_time)::date) = r.den)
+   ->  Sort  (cost=11787.61..11789.42 rows=725 width=36) (actual time=43.854..43.860 rows=96 loops=1)
+         Sort Key: ((flight_prices.departure_time)::date)
+         Sort Method: quicksort  Memory: 28kB
+         ->  HashAggregate  (cost=11740.48..11753.17 rows=725 width=36) (actual time=43.786..43.822 rows=96 loops=1)
+               Group Key: (flight_prices.departure_time)::date
+               Batches: 1  Memory Usage: 105kB
+               ->  Seq Scan on flight_prices  (cost=0.00..11467.29 rows=54638 width=9) (actual time=0.013..34.262 rows=82871 loops=1)
+                     Filter: (((source)::text = 'kiwi'::text) AND ((origin)::text = 'Vienna, AT'::text))
+                     Rows Removed by Filter: 269042
+   ->  Sort  (cost=11543.42..11545.24 rows=725 width=36) (actual time=33.705..33.708 rows=91 loops=1)
+         Sort Key: r.den
+         Sort Method: quicksort  Memory: 28kB
+         ->  Subquery Scan on r  (cost=11489.04..11508.98 rows=725 width=36) (actual time=33.616..33.654 rows=91 loops=1)
+               ->  HashAggregate  (cost=11489.04..11501.73 rows=725 width=36) (actual time=33.615..33.648 rows=91 loops=1)
+                     Group Key: (flight_prices_1.departure_time)::date
+                     Batches: 1  Memory Usage: 105kB
+                     ->  Seq Scan on flight_prices flight_prices_1  (cost=0.00..11383.48 rows=21113 width=9) (actual time=0.008..26.901 rows=61412 loops=1)
+                           Filter: (((source)::text = 'ryanair'::text) AND ((origin)::text = 'Vienna'::text))
+                           Rows Removed by Filter: 290501
+ Planning Time: 0.113 ms
+ Execution Time: 77.740 ms
+(23 rows)
+
+Time: 79,262 ms
+                                                                                       QUERY PLAN                                                                                       
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..8908.44 rows=500 width=110) (actual time=24.348..42742.197 rows=500 loops=1)
+   Buffers: shared hit=99027271
+   ->  Nested Loop Anti Join  (cost=0.42..1766104.74 rows=99130 width=110) (actual time=24.347..42741.934 rows=500 loops=1)
+         Buffers: shared hit=99027271
+         ->  Seq Scan on flight_prices f  (cost=0.00..10450.91 rows=223042 width=110) (actual time=0.005..48.952 rows=187743 loops=1)
+               Filter: (departure_time >= '2026-11-12 00:00:00'::timestamp without time zone)
+               Rows Removed by Filter: 128649
+               Buffers: shared hit=5412
+         ->  Index Scan using idx_flight_prices_route on flight_prices newer  (cost=0.42..16.36 rows=16 width=53) (actual time=0.226..0.226 rows=1 loops=187743)
+               Index Cond: (((destination)::text = (f.destination)::text) AND (departure_time = f.departure_time))
+               Filter: (((origin)::text = (f.origin)::text) AND ((source)::text = (f.source)::text) AND ((scraped_at > f.scraped_at) OR ((scraped_at = f.scraped_at) AND (id > f.id))))
+               Rows Removed by Filter: 518
+               Buffers: shared hit=99021859
+ Planning:
+   Buffers: shared hit=71
+ Planning Time: 0.645 ms
+ Execution Time: 42742.492 ms
+(17 rows)
+
+Time: 42757,591 ms (00:42,758)
+                                                                                                                                               QUERY PLAN                                                                                                                                                
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=13474.56..27664.55 rows=1 width=110) (actual time=78.544..87.912 rows=500 loops=1)
+   Buffers: shared hit=6824
+   ->  Hash Join  (cost=13474.56..27664.55 rows=1 width=110) (actual time=78.542..87.877 rows=500 loops=1)
+         Hash Cond: (((f.origin)::text = (flight_prices.origin)::text) AND ((f.destination)::text = (flight_prices.destination)::text) AND (f.departure_time = flight_prices.departure_time) AND ((f.source)::text = (flight_prices.source)::text) AND (f.scraped_at = (max(flight_prices.scraped_at))))
+         Buffers: shared hit=6824
+         ->  Seq Scan on flight_prices f  (cost=0.00..9571.13 rows=351913 width=110) (actual time=0.006..2.289 rows=42792 loops=1)
+               Buffers: shared hit=772
+         ->  Hash  (cost=13311.44..13311.44 rows=7250 width=45) (actual time=78.465..78.468 rows=645 loops=1)
+               Buckets: 8192  Batches: 1  Memory Usage: 117kB
+               Buffers: shared hit=6052
+               ->  HashAggregate  (cost=13238.94..13311.44 rows=7250 width=45) (actual time=77.848..77.959 rows=645 loops=1)
+                     Group Key: flight_prices.origin, flight_prices.destination, flight_prices.departure_time, flight_prices.source
+                     Batches: 1  Memory Usage: 273kB
+                     Buffers: shared hit=6052
+                     ->  Seq Scan on flight_prices  (cost=0.00..10450.91 rows=223042 width=45) (actual time=0.003..22.675 rows=221337 loops=1)
+                           Filter: (departure_time >= '2026-11-12 00:00:00'::timestamp without time zone)
+                           Rows Removed by Filter: 130576
+                           Buffers: shared hit=6052
+ Planning:
+   Buffers: shared hit=11
+ Planning Time: 0.309 ms
+ Execution Time: 88.178 ms
+(22 rows)
+
+Time: 90,107 ms
+ duplicitne_snapshoty 
+----------------------
+                    0
+(1 row)
+
+Time: 326,612 ms
+SET
+Time: 0,718 ms
+ povodny | prepisany | rozdiel 
+---------+-----------+---------
+     645 |       645 |       0
+(1 row)
+
+Time: 431,586 ms
+RESET
+Time: 0,694 ms
+SET
+Time: 0,582 ms
+                                                                                  QUERY PLAN                                                                                   
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Unique  (cost=16607574.37..16608205.33 rows=7250 width=25) (actual time=21679.176..21685.017 rows=172 loops=1)
+   ->  Sort  (cost=16607574.37..16607732.11 rows=63096 width=25) (actual time=21679.175..21682.647 rows=30342 loops=1)
+         Sort Key: f.origin, f.departure_time, f.source
+         Sort Method: external merge  Disk: 1200kB
+         ->  Index Scan using idx_flight_prices_route on flight_prices f  (cost=0.84..16598007.96 rows=63096 width=25) (actual time=150.179..21649.152 rows=30342 loops=1)
+               Index Cond: ((departure_time >= '2026-11-12 00:00:00'::timestamp without time zone) AND (scraped_at < '2026-10-20 00:00:00+00'::timestamp with time zone))
+               Filter: (NOT (SubPlan 1))
+               Rows Removed by Filter: 65984
+               SubPlan 1
+                 ->  Materialize  (cost=0.42..252.23 rows=4299 width=25) (actual time=0.000..0.108 rows=1620 loops=96326)
+                       ->  Index Scan using idx_flight_prices_scraped_at on flight_prices  (cost=0.42..200.73 rows=4299 width=25) (actual time=0.036..0.529 rows=4229 loops=1)
+                             Index Cond: (scraped_at >= '2026-11-11 00:00:00+00'::timestamp with time zone)
+ Planning Time: 0.144 ms
+ JIT:
+   Functions: 13
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 0.715 ms, Inlining 39.007 ms, Optimization 56.004 ms, Emission 48.389 ms, Total 144.116 ms
+ Execution Time: 21686.078 ms
+(18 rows)
+
+Time: 21687,371 ms (00:21,687)
+                                                                                  QUERY PLAN                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Unique  (cost=29687.66..32522.11 rows=1 width=25) (actual time=112.071..144.345 rows=172 loops=1)
+   ->  Merge Anti Join  (cost=29687.66..32522.10 rows=1 width=25) (actual time=112.070..142.073 rows=30342 loops=1)
+         Merge Cond: (((f.origin)::text = (n.origin)::text) AND (f.departure_time = n.departure_time) AND ((f.source)::text = (n.source)::text))
+         ->  Sort  (cost=29122.48..29437.96 rows=126192 width=25) (actual time=108.728..127.886 rows=96326 loops=1)
+               Sort Key: f.origin, f.departure_time, f.source
+               Sort Method: external merge  Disk: 3696kB
+               ->  Index Scan using idx_flight_prices_scraped_at on flight_prices f  (cost=0.42..9369.20 rows=126192 width=25) (actual time=0.027..21.185 rows=96326 loops=1)
+                     Index Cond: (scraped_at < '2026-10-20 00:00:00+00'::timestamp with time zone)
+                     Filter: (departure_time >= '2026-11-12 00:00:00'::timestamp without time zone)
+                     Rows Removed by Filter: 102494
+         ->  Sort  (cost=565.17..575.92 rows=4299 width=25) (actual time=3.057..4.003 rows=3878 loops=1)
+               Sort Key: n.origin, n.departure_time, n.source
+               Sort Method: external merge  Disk: 184kB
+               ->  Index Scan using idx_flight_prices_scraped_at on flight_prices n  (cost=0.42..200.73 rows=4299 width=25) (actual time=0.029..0.539 rows=4229 loops=1)
+                     Index Cond: (scraped_at >= '2026-11-11 00:00:00+00'::timestamp with time zone)
+ Planning Time: 0.225 ms
+ Execution Time: 144.796 ms
+(17 rows)
+
+Time: 146,083 ms
+RESET
+Time: 0,645 ms
+  variant   | pocet 
+------------+-------
+ NOT IN     |     0
+ NOT EXISTS |   459
+(2 rows)
+
+Time: 10549,132 ms (00:10,549)
+                                                                                        QUERY PLAN                                                                                         
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Unique  (cost=21356.59..22250.46 rows=71509 width=246) (actual time=93.632..110.780 rows=11603 loops=1)
+   ->  Sort  (cost=21356.59..21535.37 rows=71509 width=246) (actual time=93.631..101.738 rows=71727 loops=1)
+         Sort Key: flight_prices.origin, flight_prices.departure_time, flight_prices.price, ((flight_prices.scraped_at)::date)
+         Sort Method: external merge  Disk: 3120kB
+         ->  Append  (cost=0.42..7278.38 rows=71509 width=246) (actual time=0.026..25.126 rows=71727 loops=1)
+               ->  Index Scan using idx_flight_prices_scraped_at on flight_prices  (cost=0.42..3487.64 rows=46643 width=28) (actual time=0.025..11.336 rows=41959 loops=1)
+                     Index Cond: (scraped_at >= '2026-11-01 00:00:00+00'::timestamp with time zone)
+                     Filter: ((source)::text = 'kiwi'::text)
+                     Rows Removed by Filter: 29768
+               ->  Index Scan using idx_flight_prices_scraped_at on flight_prices flight_prices_1  (cost=0.42..3433.20 rows=24866 width=28) (actual time=0.025..10.113 rows=29768 loops=1)
+                     Index Cond: (scraped_at >= '2026-11-01 00:00:00+00'::timestamp with time zone)
+                     Filter: ((source)::text = 'ryanair'::text)
+                     Rows Removed by Filter: 41959
+ Planning Time: 0.110 ms
+ Execution Time: 111.495 ms
+(15 rows)
+
+Time: 112,557 ms
+                                                                                  QUERY PLAN                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Append  (cost=0.42..7278.38 rows=71509 width=28) (actual time=0.037..23.283 rows=71727 loops=1)
+   ->  Index Scan using idx_flight_prices_scraped_at on flight_prices  (cost=0.42..3487.64 rows=46643 width=28) (actual time=0.037..10.481 rows=41959 loops=1)
+         Index Cond: (scraped_at >= '2026-11-01 00:00:00+00'::timestamp with time zone)
+         Filter: ((source)::text = 'kiwi'::text)
+         Rows Removed by Filter: 29768
+   ->  Index Scan using idx_flight_prices_scraped_at on flight_prices flight_prices_1  (cost=0.42..3433.20 rows=24866 width=28) (actual time=0.037..9.166 rows=29768 loops=1)
+         Index Cond: (scraped_at >= '2026-11-01 00:00:00+00'::timestamp with time zone)
+         Filter: ((source)::text = 'ryanair'::text)
+         Rows Removed by Filter: 41959
+ Planning Time: 0.089 ms
+ Execution Time: 25.181 ms
+(11 rows)
+
+Time: 26,185 ms
