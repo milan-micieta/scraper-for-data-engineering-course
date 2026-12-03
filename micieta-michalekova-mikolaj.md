@@ -433,7 +433,7 @@ premenné v aktuálnom PowerShelli:
 ```powershell
 $env:CLOUDAMQP_CONSUMER_ID = "SKUPINA2"
 $env:CLOUDAMQP_QUEUE = "theatre.SKUPINA2"
-$env:CLOUDAMQP_PASSWORD = "<CloudAMQP heslo>"
+$env:CLOUDAMQP_PASSWORD = "ht5VnJ5G7PWOj0LAUdRI5Toh05zb0aMG"
 python .\scripts\prijimac_team9.py
 ```
 
