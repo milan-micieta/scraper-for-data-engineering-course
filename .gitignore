@@ -5,7 +5,7 @@ target/
 .kotlin
 
 ### IntelliJ IDEA ###
-.idea/modules.xml
+.idea/
 .idea/jarRepositories.xml
 .idea/compiler.xml
 .idea/libraries/
@@ -45,3 +45,8 @@ src/main/resources/application-local.properties
 # Python virtual environment
 .venv/
 __pycache__/
+
+# Large SQL data dumps
+scripts/flight_prices.sql
+sql_optimalizacia/01_data.sql
+
