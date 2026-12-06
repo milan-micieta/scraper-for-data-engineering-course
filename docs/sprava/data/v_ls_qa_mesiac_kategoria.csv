@@ -1,0 +1,51 @@
+year,month,uroven,predstaveni,vypredanych,volnych_miest,avg_min_price,avg_max_price,max_max_price
+2026,10,spolu October,15,2,290,9.29,183.29,300.00
+2026,10,Ballet,6,1,86,10.00,180.00,180.00
+2026,10,Concerts for Children,1,0,1,5.00,18.00,18.00
+2026,10,Exceptional Concerts,2,0,3,10.00,150.00,150.00
+2026,10,Great Operas for Children,1,0,1,5.00,48.00,48.00
+2026,10,Opera,5,1,199,10.00,260.00,300.00
+2026,11,spolu November,17,3,1574,10.82,163.76,250.00
+2026,11,Ballet,9,0,495,10.00,180.00,180.00
+2026,11,Chamber music at Toscanini Boxes Foyer,1,1,0,24.00,24.00,24.00
+2026,11,Opera,3,2,59,10.00,250.00,250.00
+2026,11,Symphony Concerts,3,0,482,10.00,110.00,110.00
+2026,11,Voice Recital,1,0,538,10.00,60.00,60.00
+2026,12,spolu December,18,7,1969,17.11,430.89,3500.00
+2026,12,Ballet,6,2,827,10.00,300.00,300.00
+2026,12,Chamber music at Toscanini Boxes Foyer,1,0,22,25.00,25.00,25.00
+2026,12,Concerts for Children,1,0,168,1.00,25.00,25.00
+2026,12,Exceptional Concerts,1,0,61,10.00,210.00,210.00
+2026,12,Great Operas for Children,2,0,590,1.00,48.00,48.00
+2026,12,Opera,7,5,301,30.00,800.00,3500.00
+2026,,spolu rok 2026,50,12,3833,12.69,267.47,3500.00
+2027,1,spolu January,13,0,5209,11.15,251.92,350.00
+2027,1,Ballet,7,0,2700,10.00,300.00,300.00
+2027,1,Chamber music at Toscanini Boxes Foyer,1,0,36,25.00,25.00,25.00
+2027,1,Opera,2,0,897,10.00,350.00,350.00
+2027,1,Symphony Concerts,3,0,1576,10.00,150.00,150.00
+2027,2,spolu February,8,0,4446,8.50,93.75,150.00
+2027,2,Chamber music at Toscanini Boxes Foyer,1,0,69,25.00,25.00,25.00
+2027,2,Concerts for Children,1,0,344,1.00,25.00,25.00
+2027,2,Great Operas for Children,2,0,1811,1.00,50.00,50.00
+2027,2,Great Pianists at La Scala,1,0,829,10.00,150.00,150.00
+2027,2,Symphony Concerts,3,0,1393,10.00,150.00,150.00
+2027,3,spolu March,9,0,3669,13.33,122.22,150.00
+2027,3,Chamber music at Toscanini Boxes Foyer,2,0,201,25.00,25.00,25.00
+2027,3,Guest Orchestras,1,0,238,10.00,150.00,150.00
+2027,3,Symphony Concerts,6,0,3230,10.00,150.00,150.00
+2027,4,spolu April,6,1,2697,13.50,75.83,150.00
+2027,4,Chamber music at Toscanini Boxes Foyer,2,0,218,25.00,25.00,25.00
+2027,4,Concerts for Children,1,0,537,1.00,25.00,25.00
+2027,4,Exceptional Concerts,1,0,1455,10.00,80.00,80.00
+2027,4,Guest Orchestras,2,1,487,10.00,150.00,150.00
+2027,5,spolu May,4,0,2969,7.00,37.50,50.00
+2027,5,Chamber music at Toscanini Boxes Foyer,1,0,109,25.00,25.00,25.00
+2027,5,Concerts for Children,1,0,1221,1.00,25.00,25.00
+2027,5,Great Operas for Children,2,0,1639,1.00,50.00,50.00
+2027,6,spolu June,1,0,603,1.00,25.00,25.00
+2027,6,Concerts for Children,1,0,603,1.00,25.00,25.00
+2027,11,spolu November,1,0,605,1.00,25.00,25.00
+2027,11,Concerts for Children,1,0,605,1.00,25.00,25.00
+2027,,spolu rok 2027,42,1,20198,10.57,137.62,350.00
+,,SPOLU,92,13,24031,11.71,207.54,3500.00

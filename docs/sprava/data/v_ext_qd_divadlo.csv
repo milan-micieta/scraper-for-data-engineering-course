@@ -1,0 +1,40 @@
+team_code,year,month,title,uroven,predajov,vstupeniek,mena,avg_cena_vstupenky,trzba_povodna_mena,predstaveni
+skupina1,2026,11,The Afronauts,The Afronauts,1,1,XXX,17.96,17.96,1
+skupina1,2026,11,,November 2026,1,1,XXX,17.96,17.96,1
+skupina1,2026,12,,December 2026,174,174,XXX,30.55,5132.38,34
+skupina1,2026,12,The Afronauts,The Afronauts,137,137,XXX,28.45,3897.07,23
+skupina1,2026,12,Backstage Tour,Backstage Tour,12,12,XXX,17.96,215.55,2
+skupina1,2026,12,70th Anniversary Bowling Party,70th Anniversary Bowling Party,7,7,XXX,119.82,838.77,1
+skupina1,2026,12,Monument,Monument,6,6,XXX,27.97,167.80,5
+skupina1,2026,12,Touch Tour - The Afronauts,Touch Tour - The Afronauts,6,6,XXX,,,1
+skupina1,2026,12,Writers' Card: Zoom Focus Sessions,Writers' Card: Zoom Focus Sessions,5,5,XXX,0.00,0.00,1
+skupina1,2026,12,Hall Party,Hall Party,1,1,XXX,13.19,13.19,1
+skupina1,2027,1,,January 2027,131,131,XXX,26.61,3486.32,17
+skupina1,2027,1,Purpose,Purpose,106,106,XXX,27.30,2893.40,14
+skupina1,2027,1,Backstage Tour,Backstage Tour,15,15,XXX,17.97,269.61,1
+skupina1,2027,1,Monument,Monument,10,10,XXX,32.33,323.31,2
+skupina1,2027,2,,February 2027,236,236,XXX,26.74,6311.31,36
+skupina1,2027,2,Purpose,Purpose,209,209,XXX,28.06,5865.04,32
+skupina1,2027,2,Backstage Tour,Backstage Tour,15,15,XXX,17.97,269.56,2
+skupina1,2027,2,Touch Tour - Purpose,Touch Tour - Purpose,7,7,XXX,0.00,0.00,1
+skupina1,2027,2,We're Gonna Kill Billy,We're Gonna Kill Billy,5,5,XXX,35.34,176.71,1
+skupina1,2027,3,We're Gonna Kill Billy,We're Gonna Kill Billy,2,2,XXX,35.37,70.74,2
+skupina1,2027,3,,March 2027,2,2,XXX,35.37,70.74,2
+skupina1,,,,spolu skupina1,544,544,XXX,27.92,15018.71,90
+skupina6,2026,10,Tosca,Tosca,106,216,GBP,88.64,19146.60,1
+skupina6,2026,10,,October 2026,106,216,GBP,88.64,19146.60,1
+skupina6,2026,11,,November 2026,2414,5223,GBP,75.93,396605.70,13
+skupina6,2026,11,Tosca,Tosca,1286,2784,GBP,72.10,200721.50,7
+skupina6,2026,11,Iphigenie en Tauride,Iphigenie en Tauride,587,1266,GBP,74.42,94219.00,4
+skupina6,2026,11,Adriana Mater,Adriana Mater,291,630,GBP,90.54,57037.20,1
+skupina6,2026,11,To Die for [A Comedy],To Die for [A Comedy],250,543,GBP,82.19,44628.00,1
+skupina6,2026,12,,December 2026,8067,17772,GBP,67.95,1207607.90,30
+skupina6,2026,12,Nutcracker,Nutcracker,4924,10809,GBP,66.33,717006.00,19
+skupina6,2026,12,Adriana Mater,Adriana Mater,1619,3613,GBP,68.58,247767.00,6
+skupina6,2026,12,Tosca,Tosca,1211,2650,GBP,67.62,179184.50,4
+skupina6,2026,12,TONY HADLEY - The Christmas Big Band Tour 2026,TONY HADLEY - The Christmas Big Band Tour 2026,313,700,GBP,90.93,63650.40,1
+skupina6,2027,1,,January 2027,6407,14167,GBP,68.76,974073.00,23
+skupina6,2027,1,Romeo & Juliet,Romeo & Juliet,3555,7822,GBP,69.16,540965.00,13
+skupina6,2027,1,Nutcracker,Nutcracker,2852,6345,GBP,68.26,433108.00,10
+skupina6,,,,spolu skupina6,16994,37378,GBP,69.49,2597433.20,67
+,,,,SPOLU,17538,37922,"GBP,XXX",,,157

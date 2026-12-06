@@ -1,0 +1,15 @@
+full_date,day_name,holiday_flag,let_avg_eur,let_min_eur,predstaveni,tituly,scala_min_eur,scala_max_eur,volnych_miest,vypredanych
+2026-12-01,Tuesday,f,46.86,23.00,0,,,,,
+2026-12-02,Wednesday,f,40.81,18.00,0,,,,,
+2026-12-03,Thursday,f,23.39,14.85,0,,,,,
+2026-12-04,Friday,f,23.00,16.76,0,,,,,
+2026-12-05,Saturday,f,22.29,15.95,0,,,,,
+2026-12-06,Sunday,f,34.56,16.77,2,L'elisir d'amore for children,1.00,48.00,590,0
+2026-12-07,Monday,f,82.02,29.00,1,Otello - Opening Night (7 December),150.00,3500.00,0,1
+2026-12-08,Tuesday,t,260.53,127.00,0,,,,,
+2026-12-09,Wednesday,f,126.47,86.00,0,,,,,
+2026-12-10,Thursday,f,42.63,26.00,1,Otello,10.00,350.00,0,1
+2026-12-11,Friday,f,27.47,16.87,0,,,,,
+2026-12-12,Saturday,f,29.63,18.00,0,,,,,
+2026-12-13,Sunday,f,62.03,30.00,2,Mendelssohn e Bruch | Members of the Teatro alla Scala Orchestra; Otello,10.00,350.00,22,1
+2026-12-14,Monday,f,49.00,24.99,0,,,,,

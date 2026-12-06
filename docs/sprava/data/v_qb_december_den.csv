@@ -1,0 +1,15 @@
+full_date,day_name,is_weekend,holiday_flag,avg_price_eur,min_price_eur
+2026-12-01,Tuesday,f,f,46.86,23.00
+2026-12-02,Wednesday,f,f,40.81,18.00
+2026-12-03,Thursday,f,f,23.39,14.85
+2026-12-04,Friday,f,f,23.00,16.76
+2026-12-05,Saturday,t,f,22.29,15.95
+2026-12-06,Sunday,t,f,34.56,16.77
+2026-12-07,Monday,f,f,82.02,29.00
+2026-12-08,Tuesday,f,t,260.53,127.00
+2026-12-09,Wednesday,f,f,126.47,86.00
+2026-12-10,Thursday,f,f,42.63,26.00
+2026-12-11,Friday,f,f,27.47,16.87
+2026-12-12,Saturday,t,f,29.63,18.00
+2026-12-13,Sunday,t,f,62.03,30.00
+2026-12-14,Monday,f,f,49.00,24.99

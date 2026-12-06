@@ -1,0 +1,11 @@
+team_code,mena,bucket_order,lead_bucket,predajov,leteniek,avg_cena_povodna,median_cena_povodna
+skupina1,XXX,1,<7 d,4595,4595,58.41,58.00
+skupina1,XXX,2,7-14 d,5308,5308,36.75,28.00
+skupina1,XXX,3,14-30 d,8989,8989,51.86,37.00
+skupina1,XXX,4,30-60 d,9055,9055,36.47,26.00
+skupina1,XXX,5,>60 d,4001,4001,30.63,23.00
+skupina6,EUR,1,<7 d,13946,25197,154.58,121.99
+skupina6,EUR,2,7-14 d,14080,26195,123.14,90.00
+skupina6,EUR,3,14-30 d,26987,50018,93.34,74.00
+skupina6,EUR,4,30-60 d,30103,55796,92.11,69.00
+skupina6,EUR,5,>60 d,10383,19219,99.63,76.00

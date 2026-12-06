@@ -1,0 +1,49 @@
+category,lead_days,predstaveni,avg_volnych_miest,vypredanych,avg_min_price
+Ballet,7,2,0.0,2,10.00
+Ballet,6,2,4.3,0,10.00
+Ballet,5,2,14.3,0,10.00
+Ballet,4,2,15.3,0,10.00
+Ballet,3,2,8.0,0,10.00
+Ballet,2,2,5.5,0,10.00
+Ballet,1,2,1.6,0,10.00
+Ballet,0,2,3.6,0,10.00
+Concerts for Children,7,1,0.0,1,1.00
+Concerts for Children,6,1,0.0,1,1.00
+Concerts for Children,5,1,0.0,1,1.00
+Concerts for Children,4,1,0.0,1,1.00
+Concerts for Children,3,1,1.0,0,1.00
+Concerts for Children,2,1,2.4,0,1.00
+Concerts for Children,1,1,5.4,0,1.00
+Concerts for Children,0,1,5.1,0,1.54
+Exceptional Concerts,7,2,0.0,2,10.00
+Exceptional Concerts,6,2,0.0,2,10.00
+Exceptional Concerts,5,2,0.0,2,10.00
+Exceptional Concerts,4,2,0.1,1,10.00
+Exceptional Concerts,3,2,0.8,1,10.00
+Exceptional Concerts,2,2,0.2,0,10.00
+Exceptional Concerts,1,2,2.4,0,10.00
+Exceptional Concerts,0,2,1.0,0,10.00
+Great Operas for Children,7,1,0.0,1,1.00
+Great Operas for Children,6,1,0.0,1,1.00
+Great Operas for Children,5,1,2.4,0,1.00
+Great Operas for Children,4,1,1.3,0,1.00
+Great Operas for Children,3,1,2.6,0,1.00
+Great Operas for Children,2,1,8.0,0,1.00
+Great Operas for Children,1,1,4.5,0,1.00
+Great Operas for Children,0,1,2.5,0,1.56
+Opera,7,5,4.3,1,10.00
+Opera,6,5,1.5,3,10.00
+Opera,5,5,1.0,0,10.00
+Opera,4,5,2.0,2,10.00
+Opera,3,5,7.8,1,10.00
+Opera,2,5,6.2,0,10.00
+Opera,1,5,9.2,0,10.00
+Opera,0,5,14.6,0,10.00
+,7,11,2.0,7,8.20
+,6,11,1.5,7,8.36
+,5,11,3.3,3,8.36
+,4,11,3.8,4,8.36
+,3,11,5.5,2,8.36
+,2,11,4.8,0,8.36
+,1,11,5.8,0,8.36
+,0,11,8.2,0,8.46

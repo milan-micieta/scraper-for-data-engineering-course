@@ -1,0 +1,49 @@
+bucket_order,lead_bucket,day_of_week,day_name,avg_price_eur
+1,<7 d,1,Monday,62.21
+1,<7 d,2,Tuesday,54.75
+1,<7 d,3,Wednesday,71.36
+1,<7 d,4,Thursday,91.05
+1,<7 d,5,Friday,93.28
+1,<7 d,6,Saturday,69.16
+1,<7 d,7,Sunday,106.06
+1,<7 d,,,78.85
+2,7-14 d,1,Monday,54.48
+2,7-14 d,2,Tuesday,44.29
+2,7-14 d,3,Wednesday,57.06
+2,7-14 d,4,Thursday,63.87
+2,7-14 d,5,Friday,58.39
+2,7-14 d,6,Saturday,47.97
+2,7-14 d,7,Sunday,80.75
+2,7-14 d,,,58.39
+3,14-30 d,1,Monday,47.34
+3,14-30 d,2,Tuesday,51.62
+3,14-30 d,3,Wednesday,52.57
+3,14-30 d,4,Thursday,39.35
+3,14-30 d,5,Friday,30.87
+3,14-30 d,6,Saturday,30.41
+3,14-30 d,7,Sunday,54.99
+3,14-30 d,,,43.44
+4,30-60 d,1,Monday,51.76
+4,30-60 d,2,Tuesday,84.83
+4,30-60 d,3,Wednesday,64.10
+4,30-60 d,4,Thursday,34.51
+4,30-60 d,5,Friday,33.21
+4,30-60 d,6,Saturday,34.30
+4,30-60 d,7,Sunday,49.09
+4,30-60 d,,,49.22
+5,>60 d,1,Monday,56.41
+5,>60 d,2,Tuesday,73.32
+5,>60 d,3,Wednesday,77.78
+5,>60 d,4,Thursday,51.21
+5,>60 d,5,Friday,52.18
+5,>60 d,6,Saturday,60.68
+5,>60 d,7,Sunday,66.81
+5,>60 d,,,62.33
+,,1,Monday,52.01
+,,2,Tuesday,68.12
+,,3,Wednesday,61.26
+,,4,Thursday,45.17
+,,5,Friday,42.06
+,,6,Saturday,38.71
+,,7,Sunday,60.20
+,,,,51.96
