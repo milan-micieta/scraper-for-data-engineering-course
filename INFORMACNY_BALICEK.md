@@ -103,11 +103,11 @@ Entita `LaScala` neobsahuje príznak premiéry, sálu, dirigenta ani kapacitu s�
 ## 3. Informačný balíček 3: Predaje leteniek a vstupeniek od iných tímov
 
 ### 3.1 Biznis kontext a deklarácia zrna
-- **Biznis proces:** Príjem udalostí o predaji leteniek a vstupeniek od ostatných tímov (skupina 1: Kafka a RabbitMQ, skupina 6: REST a SSE). Skupina 2 dáta neposlala, v dimenzii Tím je bez faktov.
+- **Biznis proces:** Príjem udalostí o predaji leteniek a vstupeniek od ostatných tímov (skupina 1: Kafka a RabbitMQ, skupina 2: MQTT a RabbitMQ so streamom histórie, skupina 6: REST a SSE). Predaj skupiny 2 je balík letenka + vstupenka spojený cez `bundle_id`.
 - **Typ faktových tabuliek:** Transakčné (Transaction Fact Table), dve tabuľky s rovnakým súborom konformných dimenzií.
 - **Deklarácia zrna (Grain):**
-  - *Predaj leteniek: jeden riadok = jedna udalosť predaja letenky (jedno `event_id` tímu; skupina 6 `ticket.sold`, skupina 1 správa z `flights.sales`).*
-  - *Predaj vstupeniek: jeden riadok = jedna udalosť predaja vstupeniek (skupina 6 `theatre_ticket.sold`, skupina 1 správa z `theatre.sales.team9`).*
+  - *Predaj leteniek: jeden riadok = jedna udalosť predaja letenky (jedno `event_id` tímu; skupina 6 `ticket.sold`, skupina 1 správa z `flights.sales`, skupina 2 správa z `di/SKUPINA2/flights`).*
+  - *Predaj vstupeniek: jeden riadok = jedna udalosť predaja vstupeniek (skupina 6 `theatre_ticket.sold`, skupina 1 správa z `theatre.sales.team9`, skupina 2 správa z `di.SKUPINA2.theatre` = 1 miesto).*
 
 ### 3.2 Diagram informačného balíčka (Ponniah formát)
 
@@ -128,7 +128,7 @@ Entita `LaScala` neobsahuje príznak premiéry, sálu, dirigenta ani kapacitu s�
 
 | Názov miery | Popis a význam | Typ aditivity | Jednotka | Agregačné pravidlo |
 | :--- | :--- | :--- | :--- | :--- |
-| `pax` | Počet cestujúcich v predaji (skupina 1 neuvádza, predpoklad 1) | **Aditívna** | ks | `SUM` |
+| `pax` | Počet cestujúcich v predaji (skupiny 1 a 2 neuvádzajú, 1 správa = 1 letenka) | **Aditívna** | ks | `SUM` |
 | `price_per_pax` | Cena za cestujúceho v pôvodnej mene | **Neaditívna** | mena tímu | `AVG`, `MIN`, `MAX` v rámci jednej meny |
 | `total_price` | Tržba predaja v pôvodnej mene | **Aditívna** (v rámci meny) | mena tímu | `SUM` zoskupené podľa meny |
 | `eur_rate` | Kurz ECB k dňu predaja (`NULL` = kurz nie je k dispozícii) | **Neaditívna** | jednotky / EUR | iba informatívne |
@@ -139,7 +139,7 @@ Entita `LaScala` neobsahuje príznak premiéry, sálu, dirigenta ani kapacitu s�
 
 | Názov miery | Popis a význam | Typ aditivity | Jednotka | Agregačné pravidlo |
 | :--- | :--- | :--- | :--- | :--- |
-| `tickets` | Počet vstupeniek v predaji (skupina 1 predpoklad 1) | **Aditívna** | ks | `SUM` |
+| `tickets` | Počet vstupeniek v predaji (skupina 1 predpoklad 1, skupina 2 = 1 miesto) | **Aditívna** | ks | `SUM` |
 | `price_per_ticket` | Cena vstupenky v pôvodnej mene (`NULL` = skupina 1 bez ceny) | **Neaditívna** | mena tímu | `AVG` v rámci meny |
 | `total_price` | Tržba predaja v pôvodnej mene | **Aditívna** (v rámci meny) | mena tímu | `SUM` zoskupené podľa meny |
 | `eur_rate` | Kurz ECB (pri GBP a `XXX` zatiaľ `NULL`) | **Neaditívna** | jednotky / EUR | iba informatívne |

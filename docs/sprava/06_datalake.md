@@ -16,7 +16,7 @@ flowchart LR
     end
     subgraph LND["LANDING – append-only"]
         LE[/landing/lascala/lascala.csv<br/>landing/flights/flight_prices.sql/]
-        LJ[/landing/skupina1, skupina6/*.jsonl<br/>+ kurzory prijímačov/]
+        LJ[/landing/skupina1, skupina2, skupina6/*.jsonl<br/>+ kurzory prijímačov/]
         LC[/dwh/flights/00_ecb_rates.sql/]
     end
     subgraph RAW["RAW – nemenné"]
@@ -26,7 +26,7 @@ flowchart LR
     end
     subgraph STG["STAGING – Postgres"]
         S1[(staging.flight_prices)]
-        S2[(staging.team6_raw, team1_raw → typované<br/>staging.load_log)]
+        S2[(staging.team6_raw, team1_raw, team2_raw → typované<br/>staging.load_log)]
         S4[(staging.lascala, lascala_zone)]
         S3[(staging.ecb_rate)]
     end
@@ -74,6 +74,7 @@ datalake/
 │   ├── skupina6/            team6_flight_sales.jsonl (77 MB), team6_theatre_sales.jsonl, team6_rest.cursor, team6_sse.cursor
 │   ├── skupina6_2026-12-05/ druhý beh prijímača od nulového kurzora (podmnožina, kapitola 5.2)
 │   ├── skupina1/            team9_flight_sales.jsonl, team9_theatre_sales.jsonl
+│   ├── skupina2/            skupina2_letenky.jsonl, skupina2_vstupenky.jsonl
 │   ├── lascala/             lascala.csv (686 MB, export public.lascala)
 │   └── flights/             flight_prices.sql (66 MB, INSERT dump public.flight_prices)
 ├── raw/
@@ -82,6 +83,7 @@ datalake/
 │   │   … dt=2026-12-03/                    (53 partícií; 6. a 7. 11. chýbajú = výpadok zdroja)
 │   ├── skupina6/theatre_events/dt=…        (54)
 │   ├── skupina1/flight_sales/dt=…          (9),  skupina1/theatre_sales/dt=… (8)
+│   ├── skupina2/flight_sales/dt=…          (31), skupina2/theatre_sales/dt=… (31)
 │   ├── lascala/snapshots/dt=2026-10-13/part-20261206T162304Z.csv … (22)
 │   ├── flights/flight_prices/dt=…          (37)
 │   └── ecb/rates/month=2026-09 … month=2026-11 (3)
@@ -94,7 +96,7 @@ datalake/
 
 Konvencie:
 
-- **dataset** = `<zdroj>/<dataset>`: zdroj je tím alebo systém (`skupina6`, `skupina1`, `lascala`, `flights`, `ecb`),
+- **dataset** = `<zdroj>/<dataset>`: zdroj je tím alebo systém (`skupina6`, `skupina1`, `skupina2`, `lascala`, `flights`, `ecb`),
   dataset je obchodná entita (`flight_sales`, `theatre_events`, …), nie názov súboru prijímača. Napr.
   `landing/skupina1/team9_*.jsonl` (team9 = názov nášho konzumenta) je v raw `skupina1/flight_sales`.
 - **partícia** `dt=YYYY-MM-DD` (štýl Hive, čitateľný aj pre Spark/Athena/DuckDB) podľa **UTC dňa času udalosti**;
@@ -111,12 +113,16 @@ Konvencie:
 | `skupina6/theatre_events` | SSE push, 2 landing súbory | `event_id` | `occurred_at` | 17 163 | 54 | 13,5 | `staging.team6_theatre_event` → `fact_external_theatre_sale` |
 | `skupina1/flight_sales` | Kafka `flights.sales` | `event_id` | `sold_at` | 31 948 | 9 | 11,6 | `staging.team1_flight_sale` → `fact_external_flight_sale` |
 | `skupina1/theatre_sales` | RabbitMQ `theatre.sales.team9` | `event_id` | `sold_at` | 544 | 8 | 0,1 | `staging.team1_theatre_sale` → `fact_external_theatre_sale` |
+| `skupina2/flight_sales` | MQTT `di/SKUPINA2/flights` + stream histórie | `event_id` | `sold_at` | 8 410 | 31 | 3,2 | `staging.team2_flight_sale` → `fact_external_flight_sale` |
+| `skupina2/theatre_sales` | RabbitMQ `reader.team9` + stream histórie | `event_id` | `sold_at` | 8 410 | 31 | 2,7 | `staging.team2_theatre_sale` → `fact_external_theatre_sale` |
 | `lascala/snapshots` | CSV export `public.lascala` | `id` | `scraped_at` | 134 882 | 22 | 685,8 | `staging.lascala` → `fact_lascala_snapshot` |
 | `flights/flight_prices` | SQL dump `public.flight_prices` | `id` | `scraped_at` | 351 913 | 37 | 129,5 | archív a replay (staging sa zatiaľ plní z kópie DB, 6.13) |
 | `ecb/rates` | `eurofxref-hist.zip` → výrez HUF v `00_ecb_rates.sql` | `rate_date\|currency_code` | `rate_date` | 47 | 3 | 0,004 | `staging.ecb_rate` → prepočet `*_eur` |
-| **spolu** | | | | **631 996** | **186** | **917** | |
+| **spolu** | | | | **648 816** | **248** | **923** | |
 
-Skupina 2 nemá dataset: prijímač je pripravený (`landing/skupina2/`), ale chýba heslo (kapitola 5).
+Datasety skupiny 2 pribudli 6. 12. 2026 po získaní hesla (kapitola 5.6). Validátory `v_team2_flight` a
+`v_team2_theatre` kontrolujú povinné polia, `schema_version` 1, predponu `event_id` (`flight-` / `theatre-`), kódy
+letísk, menu EUR a časy; testy sú v `tests/test_datalake.py` (príklady správ z dokumentácie skupiny 2).
 
 ## 6.4 Formát raw a particionovanie
 
@@ -142,7 +148,7 @@ viditeľný priamo v adresári (skupina 6 nemá partície `dt=2026-11-06` a `dt=
 z kapitoly 5.3). Deň v UTC, lebo zdroje posielajú rôzne pásma (`Z`, `+00:00`, La Scala `+02`/`+01`). Granularita
 dňa dáva súbory 0,1 – 47 MB. Hodinové partície by pri 544 vstupenkách skupiny 1 dali stovky malých súborov.
 
-**Bez gzip:** raw má spolu 917 MB a zmestí sa na disk. Nekomprimované súbory číta `COPY FROM PROGRAM 'cat …'` priamo,
+**Bez gzip:** raw má spolu 923 MB a zmestí sa na disk. Nekomprimované súbory číta `COPY FROM PROGRAM 'cat …'` priamo,
 `grep` funguje bez dekompresie a sha256 sa počíta nad tými istými bajtami, ktoré číta loader. Kompresia (gzip ≈ 10×
 pri JSON aj CSV) je prvý krok, ak dáta narastú (6.13); loader by sa zmenil iba na `zcat`.
 
@@ -212,6 +218,8 @@ for rec in READERS[cfg["format"]](f, st["offset"], st["line"], cfg["mode"], ctx)
 | `skupina6/theatre_events` | `event_id` UUID; `occurred_at`; `schema_version` ∈ {1}; `event_type` ∈ {`performance.added`, `.changed`, `.closed`, `theatre_ticket.sold`}; pri predaji `total` ≥ 0, `tickets` ≥ 1 |
 | `skupina1/flight_sales` | `event_id` UUID; `sold_at`, `departure_at` ISO 8601; `schema_version` ∈ {1}; `price` ≥ 0; letiská 3 písmená IATA |
 | `skupina1/theatre_sales` | `event_id` UUID; `sold_at`; `schema_version` ∈ {1}; `price` ≥ 0 alebo `null` (bezplatné podujatie, kapitola 5.4) |
+| `skupina2/flight_sales` | `event_id` `flight-*`; `bundle_id`, `sold_at`, `departure_local`; `schema_version` ∈ {1}; `price_eur` ≥ 0; mena `EUR`; `from`, `to` 3 písmená IATA |
+| `skupina2/theatre_sales` | `event_id` `theatre-*`; `bundle_id`, `perf_id`, `sold_at`, `starts_at`; `schema_version` ∈ {1}; `price_eur` ≥ 0; mena `EUR` |
 | `lascala/snapshots` | 21 stĺpcov; `id` celé číslo; `event_id`, `title` neprázdne; `scraped_at`, `starts_at` časy; `min_price` číslo alebo `NULL` |
 | `flights/flight_prices` | 12 hodnôt; `price` ≥ 0; `currency` 3 písmená; `scraped_at`, `departure_time` časy |
 | `ecb/rates` | `rate_date` dátum; `units_per_eur` > 0 |
@@ -231,6 +239,7 @@ for rec in READERS[cfg["format"]](f, st["offset"], st["line"], cfg["mode"], ctx)
 | `ecb/rates` | 47 | 47 | 0 | 0 | 0,1 s |
 | **1. beh spolu** | **720 196** | **631 996** | **88 199** | **1** | **157 s** |
 | **2. beh (bez nových dát)** | 0 | 0 | 0 | 0 | 0,6 s |
+| **3. beh (6. 12., `--dataset skupina2/…`)** | 16 820 | 16 820 | 0 | 0 | 1,4 s |
 
 - Druhý beh prijímača skupiny 6 je presná podmnožina prvého: všetkých 71 036 + 17 163 záznamov má rovnaký kľúč aj
   obsah, **žiadny konflikt**. Kapitola 5.2 to zistila ručne, ingest to overuje pri každom behu.
@@ -292,6 +301,8 @@ s počtami, počet prítomných a `null`, príklad) a zoznam part-súborov so sh
    | 3 | 2026-12-06 16:28 | `skupina1/flight_sales` | 9 | `raw/skupina1/flight_sales/dt=2026-11-27/part-20261206T162304Z.jsonl` | 31 948 | 31 948 |
    | 4 | 2026-12-06 16:28 | `skupina1/theatre_sales` | 8 | `raw/skupina1/theatre_sales/dt=2026-11-28/part-20261206T162304Z.jsonl` | 544 | 544 |
    | 5 | 2026-12-06 16:35 | `lascala/snapshots` | 22 | `raw/lascala/snapshots/dt=2026-10-13/part-20261206T162304Z.csv` | 134 882 | 134 882 |
+   | 6 | 2026-12-06 17:23 | `skupina2/flight_sales` | 31 | `raw/skupina2/flight_sales/dt=2026-11-06/part-20261206T172020Z.jsonl` | 8 410 | 8 410 |
+   | 7 | 2026-12-06 17:23 | `skupina2/theatre_sales` | 31 | `raw/skupina2/theatre_sales/dt=2026-11-06/part-20261206T172020Z.jsonl` | 8 410 | 8 410 |
 
    `rows_loaded` = počet riadkov raw v katalógu pri každom datasete. Ďalej pokračuje lineage z kapitoly 7:
    `source_row_id` / `event_id` vo faktoch ukazuje na riadok stagingu.
@@ -299,14 +310,14 @@ s počtami, počet prítomných a `null`, príklad) a zoznam part-súborov so sh
 ## 6.7 Kontrola nemennosti a testy
 
 `datalake.py verify` prepočíta sha256 všetkých part-súborov a porovná ich s katalógom. Kontroluje aj, či sú súbory
-read-only a či v `raw/` nie je súbor mimo katalógu. Výsledok 6. 12. 2026: **186 part-súborov, 917,3 MB, 0 problémov,
-3,9 s**. Keďže `catalog.json` so sha256 je v Gite, prepísanie raw súboru je odhaliteľné aj spätne (diff katalógu).
+read-only a či v `raw/` nie je súbor mimo katalógu. Výsledok 6. 12. 2026 (po doplnení skupiny 2): **248 part-súborov, 923,2 MB, 0 problémov,
+3,5 s**. Keďže `catalog.json` so sha256 je v Gite, prepísanie raw súboru je odhaliteľné aj spätne (diff katalógu).
 Read-only atribút chráni iba pred omylom, nie pred úmyselnou zmenou.
 
-`tests/test_datalake.py` (8 testov, `py -3.12 -m unittest discover -s tests`, všetky OK) overuje nad syntetickým
+`tests/test_datalake.py` (13 testov, `py -3.12 -m unittest discover -s tests`, všetky OK) overuje nad syntetickým
 lake-om: partíciu podľa UTC dňa a bajtovú zhodu, idempotenciu a inkrementálny beh s opakovane doručenou správou,
 čakanie neúplného riadku, karanténu (neplatný JSON, nepodporovaná `schema_version`, záporná cena) s číslom riadku,
-konfliktný duplikát, odmietnutie prepísaného landing súboru, parser SQL n-tíc a to, že `verify` odhalí zmenený súbor.
+konfliktný duplikát, odmietnutie prepísaného landing súboru, parser SQL n-tíc, validátory skupiny 2 a to, že `verify` odhalí zmenený súbor.
 
 ## 6.8 Vývoj schémy
 
@@ -345,6 +356,9 @@ spustiť `ingest`. Dostaneme rovnaké riadky aj sha256 (časť `run_id` v názve
 
 **Overenie replayu 6. 12. 2026** (staging iných tímov aj La Scala načítané z raw zóny, porovnané so stavom pred
 prechodom na raw): celý replay `--lascala` trval 8 min 38 s. Počty sú nezmenené: `staging.team6_raw` 112 662, `team1_raw` 32 492, `staging.lascala` 134 882, `lascala_zone` 1 616 056, `fact_external_flight_sale` 127 447 (suma `total_price` 20 256 870,03, `pax` 208 373), `fact_external_theatre_sale` 17 538 (37 922 vstupeniek), `fact_lascala_snapshot` 134 882, `dim_performance` 93. Všetky kontroly kvality prešli: 4/4 `OK` v `dwh/lascala/02_etl.sql`, 10/10 `OK` v `dwh/external/02_etl.sql`. Výstupy všetkých 14 analytických pohľadov `v_*` (kapitola 8) sú pred prechodom na raw zónu a po ňom zhodné (porovnanie CSV exportov).
+Po doplnení skupiny 2 (6. 12. 2026) prešiel `replay_from_lake.sh` znova bez chyby: `staging.team2_raw` 16 820,
+`fact_external_flight_sale` 135 857 (suma `total_price` 22 706 280,89, `pax` 216 783), `fact_external_theatre_sale`
+25 948 (46 332 vstupeniek), 11/11 kontrol `OK` v `dwh/external/02_etl.sql`.
 
 ## 6.10 Z data lake-u do DWH
 
@@ -352,14 +366,17 @@ prechodom na raw): celý replay `--lascala` trval 8 min 38 s. Počty sú nezmene
 |---|---|---|---:|
 | `skupina6/flight_sales` | `team6_raw` → `team6_flight_sale` (95 499) | `fact_external_flight_sale` (tím 6) | 95 499 |
 | `skupina1/flight_sales` | `team1_raw` → `team1_flight_sale` (31 948) | `fact_external_flight_sale` (tím 1) | 31 948 |
+| `skupina2/flight_sales` | `team2_raw` → `team2_flight_sale` (8 410) | `fact_external_flight_sale` (tím 2) | 8 410 |
 | `skupina6/theatre_events` | `team6_raw` → `team6_theatre_event` (17 163) | `fact_external_theatre_sale` (iba `theatre_ticket.sold`) | 16 994 |
 | `skupina1/theatre_sales` | `team1_raw` → `team1_theatre_sale` (544) | `fact_external_theatre_sale` (tím 1) | 544 |
+| `skupina2/theatre_sales` | `team2_raw` → `team2_theatre_sale` (8 410) | `fact_external_theatre_sale` (tím 2) | 8 410 |
 | `lascala/snapshots` | `lascala` → `lascala_zone` (1 616 056), `lascala_snapshot_ext` | `fact_lascala_snapshot` + `dim_performance` | 134 882 |
 | `flights/flight_prices` | `flight_prices` (z kópie DB, rovnakých 351 913 riadkov) | `fact_flight_snapshot` | 351 913 |
 | `ecb/rates` | `ecb_rate` (47) | prepočet `price_eur` vo všetkých martoch | – |
 
-Dáta všetkých tímov, od ktorých sme dáta dostali (skupiny 1 a 6), sú v lake-u od najstaršej dostupnej udalosti:
-skupina 6 od spustenia generátora 10. 10. 2026 (REST aj SSE prehrajú celú históriu), skupina 1 od 27. 11. (letenky),
+Dáta všetkých tímov, od ktorých sme dáta dostali (skupiny 1, 2 a 6), sú v lake-u od najstaršej dostupnej udalosti:
+skupina 6 od spustenia generátora 10. 10. 2026 (REST aj SSE prehrajú celú históriu), skupina 2 od 6. 11. (30-dňový
+stream histórie; staršie predaje z 9. 10. – 5. 11. už nie sú dostupné), skupina 1 od 27. 11. (letenky),
 resp. 28. 11. (vstupenky). Staršie dáta skupiny 1 už broker nedrží (kapitola 5.1).
 
 ## 6.11 Retencia a dáta, ktoré sa nedajú stiahnuť znova
@@ -369,6 +386,7 @@ resp. 28. 11. (vstupenky). Staršie dáta skupiny 1 už broker nedrží (kapitol
 | `skupina6/flight_sales`, `theatre_events` | áno, REST `after=0` aj SSE od `Last-Event-ID: 0` prehrajú celú históriu (kým beží server skupiny 6) | raw je pohodlná kópia, nie jediná |
 | `skupina1/flight_sales` | **nie**: Kafka drží ≈ 8 dní | raw je **jediná kópia** dát staršich než týždeň |
 | `skupina1/theatre_sales` | **nie**: RabbitMQ potvrdenú správu z fronty zmaže | raw je **jediná kópia** |
+| `skupina2/flight_sales`, `theatre_sales` | **čiastočne**: RabbitMQ Stream `di.SKUPINA2.history` drží 30 dní | staršie než 30 dní existujú **iba** v tomto lake-u |
 | `lascala/snapshots`, `flights/flight_prices` | **nie**: minulé ceny a dostupnosť sa nedajú zoscrapovať; okrem exportu existujú iba v produkčnej DB | raw + produkčná DB |
 | `ecb/rates` | áno, ECB publikuje celú históriu | pôvodný `eurofxref-hist.zip` sme neuložili (6.13) |
 
@@ -391,7 +409,7 @@ neho pri štarte obnovuje množinu videných `event_id`. Staging a DWH nemajú v
 
 - Jeden disk bez zálohy. Jediná ďalšia kópia landing dát je pracovný adresár, kde prijímače bežia. Ďalší krok:
   synchronizácia `raw/` (nemenné súbory sa dajú jednoducho zálohovať, napr. `rclone copy`) do objektového úložiska.
-- Stav deduplikácie je v pamäti (`set` kľúčov, ~630 tisíc, desiatky MB) a v textových súboroch. Pri miliónoch udalostí
+- Stav deduplikácie je v pamäti (`set` kľúčov, ~649 tisíc, desiatky MB) a v textových súboroch. Pri miliónoch udalostí
   by bolo treba SQLite alebo deduplikáciu iba v rámci okna partícií. Commit nie je atomický cez viac súborov: pri páde
   medzi zápisom part-súboru a kľúčov by ďalší beh mohol zapísať duplicitu. Staging ju odfiltruje (`DISTINCT ON`), ale
   raw by ju obsahoval. Chýba príkaz na obnovu kľúčov z manifestov.
@@ -399,10 +417,11 @@ neho pri štarte obnovuje množinu videných `event_id`. Staging a DWH nemajú v
   Obsah je rovnaký (351 913 riadkov), ale lineage tohto martu nevedie cez raw zónu. `staging.ecb_rate` sa plní
   priamo zo SQL súboru a pôvodný `eurofxref-hist.zip` sme neuložili do landing. Riešenie: loader z raw (rovnako ako
   pri iných tímoch) a archivovať pôvodný ZIP.
-- Raw nie je komprimovaný (917 MB). Pri raste prejsť na gzip, prípadne na Parquet v ďalšej (curated) súborovej zóne.
+- Raw nie je komprimovaný (923 MB). Pri raste prejsť na gzip, prípadne na Parquet v ďalšej (curated) súborovej zóne.
 - Landing sa do raw dostáva spustením `ingest` ručne. Plánovanie (cron / Task Scheduler, napr. každých 15 min ako REST
   prijímač) nie je nastavené.
-- Skupina 2: prijímač zapisuje do `landing/skupina2/`, dataset v katalógu chýba, lebo nemáme heslo a dáta.
+- Skupina 2: stream histórie drží iba 30 dní a heslo sme dostali 6. 12., preto raw obsahuje predaje až od 6. 11.;
+  predaje z 9. 10. – 5. 11. sa už získať nedajú.
 
 ## 6.14 Reálne naplnenie (6. 12. 2026)
 
@@ -411,14 +430,16 @@ neho pri štarte obnovuje množinu videných `event_id`. Staging a DWH nemajú v
 | landing | `skupina6/team6_flight_sales.jsonl` + `skupina6_2026-12-05/…` (2 behy) | 95 499 + 71 036 |
 | landing | `skupina6/team6_theatre_sales.jsonl` + `skupina6_2026-12-05/…` | 17 163 + 17 163 |
 | landing | `skupina1/team9_flight_sales.jsonl` / `team9_theatre_sales.jsonl` | 31 948 / 544 |
+| landing | `skupina2/skupina2_letenky.jsonl` / `skupina2_vstupenky.jsonl` | 8 410 / 8 410 |
 | landing | `lascala/lascala.csv` / `flights/flight_prices.sql` | 134 883 (1 useknutý) / 351 913 |
-| raw | 7 datasetov, 186 part-súborov, 917 MB (tabuľka 6.3) | 631 996 |
+| raw | 9 datasetov, 248 part-súborov, 923 MB (tabuľka 6.3) | 648 816 |
 | quarantine | `lascala/snapshots` | 1 |
 | staging | `team6_raw` / `team6_flight_sale` / `team6_theatre_event` | 112 662 / 95 499 / 17 163 |
 | staging | `team1_raw` / `team1_flight_sale` / `team1_theatre_sale` | 32 492 / 31 948 / 544 |
+| staging | `team2_raw` / `team2_flight_sale` / `team2_theatre_sale` | 16 820 / 8 410 / 8 410 |
 | staging | `lascala` / `lascala_zone` | 134 882 / 1 616 056 |
 | staging | `flight_prices` / `ecb_rate` | 351 913 / 47 |
 | DWH | `fact_flight_snapshot` | 351 913 |
 | DWH | `fact_lascala_snapshot` / `dim_performance` | 134 882 / 93 |
-| DWH | `fact_external_flight_sale` (skupina 1 / skupina 6) | 127 447 (31 948 / 95 499) |
-| DWH | `fact_external_theatre_sale` (skupina 1 / skupina 6) | 17 538 (544 / 16 994) |
+| DWH | `fact_external_flight_sale` (skupina 1 / 2 / 6) | 135 857 (31 948 / 8 410 / 95 499) |
+| DWH | `fact_external_theatre_sale` (skupina 1 / 2 / 6) | 25 948 (544 / 8 410 / 16 994) |

@@ -1,4 +1,4 @@
-airport_code,city,country,nase_avg_eur,nase_min_eur,nase_dni_odletu,g6_predajov,g6_leteniek,g6_avg_eur,g6_min_eur,g6_avg_predstih_dni
-BUD,Budapest,Hungary,51.14,14.85,96,20290,37618,112.09,14.99,29.4
-VIE,Vienna,Austria,55.04,14.99,96,16542,30711,156.04,16.99,29.9
-BTS,Bratislava,Slovakia,46.36,15.00,75,7192,13299,68.73,14.99,28.0
+airport_code,city,country,nase_avg_eur,nase_min_eur,nase_dni_odletu,g6_predajov,g6_leteniek,g6_avg_eur,g6_min_eur,g6_avg_predstih_dni,g2_predajov,g2_avg_eur,g2_min_eur,g2_avg_predstih_dni
+BUD,Budapest,Hungary,51.14,14.85,96,20290,37618,112.09,14.99,29.4,458,311.85,217.08,14.0
+VIE,Vienna,Austria,55.04,14.99,96,16542,30711,156.04,16.99,29.9,1005,312.60,178.48,11.6
+BTS,Bratislava,Slovakia,46.36,15.00,75,7192,13299,68.73,14.99,28.0,0,,,

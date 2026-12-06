@@ -103,7 +103,7 @@ text(s, 0.9, 5.1, 11.5, 1.2, ["Tím 9:  Milan Mičieta (XX %) · Lucia Michaleko
 # 2 – doména a zdroje
 s = content("Doména a zdroje dát", 2,
             "Reálne dáta: export flight_prices zo zberu 6. 10. – 11. 11. 2026 a export lascala "
-            "zo zberu 13. 10. – 3. 11. 2026. Od iných tímov máme dáta skupín 6 a 1.")
+            "zo zberu 13. 10. – 3. 11. 2026. Od iných tímov máme dáta všetkých troch skupín: 1, 2 a 6.")
 for i, (v, l) in enumerate((("351 913", "cenových snapshotov leteniek"), ("5 týždňov", "zberu, 6. 10. – 11. 11. 2026"),
                             ("5 trás", "VIE, BUD (Kiwi, Ryanair), BTS (Kiwi) → MIL"), ("134 882", "snapshotov La Scala, 92 predstavení"))):
     stat(s, 0.6 + i * 3.08, 1.55, 2.85, v, l, ORANGE if i == 3 else NAVY)
@@ -111,7 +111,7 @@ rows = [("Kiwi.com", "agregátor", "Playwright, zachytenie GraphQL", "229 233 ri
         ("Ryanair", "dopravca", "Playwright + availability API v4", "122 680 riadkov, BUD v HUF"),
         ("Teatro alla Scala", "vstupenky", "Playwright, interný JSON feed", "134 882 riadkov, 2 044 behov"),
         ("ECB", "kurzy mien", "eurofxref-hist.zip", "47 kurzov HUF/EUR"),
-        ("Skupiny 1, 2, 6", "iné tímy", "Kafka · MQTT · RabbitMQ · REST · SSE", "skupina 6 a 1, skupina 2 bez hesla")]
+        ("Skupiny 1, 2, 6", "iné tímy", "Kafka · MQTT · RabbitMQ · REST · SSE", "všetky 3: sk. 6, 1 aj 2 (8 410 balíkov)")]
 tbl = s.shapes.add_table(len(rows) + 1, 4, Inches(0.6), Inches(3.5), Inches(12.1), Inches(3.2)).table
 for j, (hd, wd) in enumerate((("Zdroj", 2.6), ("Typ", 1.9), ("Spôsob zberu", 4.3), ("V správe", 3.3))):
     tbl.columns[j].width = Inches(wd)
@@ -195,26 +195,27 @@ for i, (h, d) in enumerate(issues):
     text(s, 7.6, y - 0.05, 5.1, 1.0, [([(h, {"bold": True, "size": 15})]), d], 13, space=2)
 
 # 6 – iné tímy
-s = content("Dáta od ostatných tímov: 10 kritérií, skóre 80 vs 52,5", 6,
+s = content("Dáta od ostatných tímov: 10 kritérií, skóre 85 · 80 · 52,5", 6,
             "Prijímače sú at-least-once s deduplikáciou podľa event_id a kurzor sa zapisuje až po zápise. "
             "Na Windows sme našli chybu: os.replace pri zápise kurzora zabil SSE vlákno; oprava (retry) je v prijímači. "
             "Hodnotíme 10 kritérií kvality (K1–K10) so stupnicou 0/1/2 a váhami, rozhoduje horší stream tímu. "
-            "Pri rovnakých váhach vychádza 80 vs 45, poradie od váh nezávisí. Latenciu zmerať nevieme: skupina 6 má "
-            "occurred_at = booked_at, preto výpadok 5.–8. 11. nebol spätne doplnený.")
-for i, (v, l, c) in enumerate((("95 499", "predajov leteniek (REST), 0 duplicít", NAVY),
-                               ("17 163", "divadelných udalostí (SSE), bez medzier", NAVY),
-                               ("73 h", "výpadok 5.–8. 11., spätne nedoplnený", ORANGE),
-                               ("31 948", "predajov leteniek skupiny 1, 0 duplicít", NAVY))):
+            "Skupina 2 získala 85 (najčistejšie balíky bez výpadku, ale 30-dňová história), skupina 6 získala 80 "
+            "(celá história, výpadok 73 h), skupina 1 získala 52,5 (chýba mena aj dokumentácia). Pri rovnakých váhach "
+            "vychádza skupina 2 a 6 zhodne 80, skupina 1 45.")
+for i, (v, l, c) in enumerate((("112 662", "skupina 6: 95 499 letov + 17 163 divadlo", NAVY),
+                               ("32 492", "skupina 1: 31 948 letov + 544 divadlo", NAVY),
+                               ("8 410", "skupina 2: párov letenka + opera (EUR)", NAVY),
+                               ("73 h", "výpadok sk. 6 (5.–8. 11.), nedoplnený", ORANGE))):
     stat(s, 0.6 + i * 3.08, 1.55, 2.85, v, l, c)
 rows6 = [("Kritérium (váha)", "Skupina 6", "Skupina 1", "Skupina 2"),
-         ("úplnosť · jedinečnosť · validita (35)", "2/2/2: 0 NULL, 0 duplicít, 0 v karanténe", "0/2/2: chýba mena aj počet kusov", "bez dát"),
-         ("konzistencia (15)", "2: 1 porušenie z 95 499, 0 sirôt", "1: aritmetika sa overiť nedá", "–"),
-         ("kontinuita (15)", "0: výpadok 73,3 h bez doplnenia", "2: max. medzera 1,2 h", "–"),
-         ("vierohodnosť · súlad so schémou (15)", "2/1: reálne ceny; 2 nezdok. typy", "1/0: umelý tok, bez dokumentácie", "–"),
-         ("doručenie · dokumentácia · bezpečnosť (20)", "2/2/1: replay celej histórie", "1/0/0: Kafka ≈ 8 dní, heslá v kóde", "0/2/1: chýba heslo"),
-         ("Skóre (0–100)", "80", "52,5", "7,5 z 20")]
+         ("úplnosť · jedinečnosť · validita (35)", "2/2/2: 0 NULL, 0 dup., 0 kar.", "0/2/2: chýba mena aj počet", "2/2/2: 0 dup., 0 kar., EUR"),
+         ("konzistencia (15)", "2: 1 porušenie z 95 499", "1: aritmetika sa overiť nedá", "2: 8 410/8 410 párov sedí"),
+         ("kontinuita (15)", "0: výpadok 73,3 h bez dopln.", "2: max. medzera 1,2 h", "2: 98,9 % slotov, max. 30 min"),
+         ("vierohodnosť · schéma (15)", "2/1: reálne; 2 nezdok. typy", "1/0: umelý tok, bez dok.", "1/1: 6–18 h; 2 rozpory s dok."),
+         ("doručenie · dok. · bezp. (20)", "2/2/1: replay celej histórie", "1/0/0: Kafka ≈ 8 d, heslá", "1/2/1: stream 30 d, TLS + env"),
+         ("Skóre (0–100)", "80", "52,5", "85")]
 t6 = s.shapes.add_table(len(rows6), 4, Inches(0.6), Inches(3.3), Inches(12.1), Inches(3.5)).table
-for j, wd in enumerate((3.6, 3.4, 3.4, 1.7)):
+for j, wd in enumerate((3.1, 3.0, 3.0, 3.0)):
     t6.columns[j].width = Inches(wd)
 for i, row in enumerate(rows6):
     for j, v in enumerate(row):
@@ -236,15 +237,15 @@ s = content("Data lake: landing → raw (nemenné) → staging → DWH", 7,
             "(dwh/replay_from_lake.sh); overili sme, že čísla sú rovnaké.")
 image(s, "diag_datalake.png", 0.4, 1.45, w=7.2)
 code(s, 7.75, 1.45, 5.0, 1.85, ["datalake/",
-                               " landing/skupina6/*.jsonl  ← prijímače",
+                               " landing/skupina1,2,6/*.jsonl ← prijímače",
                                " raw/skupina6/flight_sales/",
                                "   dt=2026-11-09/part-<run>.jsonl",
                                "   dt=2026-11-09/part-<run>.manifest.json",
                                " quarantine/<dataset>/run-<id>.jsonl",
                                 " _catalog/catalog.json  ingest_log.jsonl"], 11.5)
 text(s, 7.75, 3.5, 5.0, 2.8, ["ingest: offset v bajtoch → validácia → dedup (kľúč + hash) → part/deň",
-                               "631 996 záznamov, 7 datasetov, 186 súborov, 917 MB",
-                               "2. beh: +0 záznamov za 0,6 s; 88 199 duplicít, 1 v karanténe",
+                               "648 816 záznamov, 9 datasetov, 248 súborov, 923 MB",
+                               "idempotencia +0 (0,6 s); 88 199 duplicít, 1 v karanténe",
                                "verify sha256: 0 chýb; replay raw → DWH 8:38, rovnaké čísla"], 13, bullets=True)
 text(s, 0.6, 6.55, 7.0, 0.4, "raw = bajtovo zhodné so záznamom v landing, metadáta v manifeste; súbory read-only",
      12, MUTED)
@@ -343,7 +344,7 @@ text(s, 0.9, 0.8, 11.5, 0.8, "Závery", 36, WHITE, HEAD, True)
 items = [("Pipeline funguje end-to-end", "zber aj dáta iných tímov → landing → raw → staging → 3 STAR marty → analýza; replay z raw overený"),
          ("Kvalita: ETL pre históriu, oprava v kóde pre budúcnosť", "HUF → EUR, trim miest, váženie zberu; generátor, MQTT, RabbitMQ a scrapery opravené (v2, testy)"),
          ("Príbeh", "7. 12. z BTS cez Kiwi (Ø 54 €); lacnejšie priletieť 5. 12. z BUD Ryanairom (~18 €); Otello takmer vždy vypredaný"),
-         ("Otvorené", "GBP bez kurzu ECB, skupina 2 bez dát, stiahnutie zóny La Scaly vyzerá ako predaj, ingest bez plánovača")]
+         ("Otvorené", "GBP bez kurzu ECB, skupina 2 len 30 dní histórie, stiahnutie zóny La Scaly vyzerá ako predaj, ingest bez plánovača")]
 for i, (h, d) in enumerate(items):
     y = 1.9 + i * 1.2
     rect(s, 0.9, y + 0.08, 0.5, 0.5, ORANGE if i == 3 else BLUE, MSO_SHAPE.OVAL)

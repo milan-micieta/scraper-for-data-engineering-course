@@ -332,7 +332,7 @@ sezóny La Scaly (*Prima della Scala*, 7. 12. 2026) a jeho vplyv na ceny letenie
 | Ryanair | dopravca | Playwright + availability API v4 | áno, 122 680 snapshotov |
 | Teatro alla Scala | predaj vstupeniek | Playwright, interný JSON feed | áno, 134 882 snapshotov (kapitola 2) |
 | ECB | referenčné kurzy | `eurofxref-hist.zip` | áno, kurzy HUF/EUR |
-| Skupiny 1, 2, 6 | dáta iných tímov | Kafka, MQTT, RabbitMQ, REST, SSE | áno, skupiny 6 a 1 (kapitola 5) |
+| Skupiny 1, 2, 6 | dáta iných tímov | Kafka, MQTT, RabbitMQ, REST, SSE | áno, všetky tri (kapitola 5) |
 
 **Výber zdrojov.** Zdroje sme vyberali tak, aby pokryli obe strany príbehu a dali sa zbierať opakovane
 bez ručnej práce:

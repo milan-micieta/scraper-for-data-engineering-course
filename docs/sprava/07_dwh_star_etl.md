@@ -232,7 +232,7 @@ Pozor: `dwh/flights/01_ddl.sql` robí `DROP SCHEMA dwh CASCADE`, po ňom treba m
 
 Učiteľ požaduje, aby dáta prijaté od ostatných tímov boli v data lake-u aj v dátovom sklade. Raw súbory
 (kapitola 5, 6.3) sa najprv načítajú do `staging` a odtiaľ do tretieho martu v tej istej schéme `dwh`
-(`dwh/external/`). Skupina 2 dáta neposlala (nemáme heslo), v `dim_team` je bez faktov (`has_data = false`).
+(`dwh/external/`). Mart obsahuje všetky tri skupiny: 1, 2 a 6 (skupina 2 od 6. 12. 2026, kapitola 5.6).
 
 ```mermaid
 erDiagram
@@ -290,26 +290,30 @@ erDiagram
 ```
 
 **Grain:** `fact_external_flight_sale` = 1 predaj letenky iného tímu (1 `event_id`; skupina 6 udalosť
-`ticket.sold`, skupina 1 správa z `flights.sales`); `fact_external_theatre_sale` = 1 predaj vstupeniek (skupina 6
-iba `theatre_ticket.sold`, zmeny katalógu `performance.*` nie sú predaj; skupina 1 správa z `theatre.sales.team9`).
+`ticket.sold`, skupina 1 správa z `flights.sales`, skupina 2 správa z `di/SKUPINA2/flights`);
+`fact_external_theatre_sale` = 1 predaj vstupeniek (skupina 6 iba `theatre_ticket.sold`, zmeny katalógu
+`performance.*` nie sú predaj; skupina 1 správa z `theatre.sales.team9`; skupina 2 správa z `di.SKUPINA2.theatre`,
+1 miesto).
 Ide o transakčné fakty, na rozdiel od periodických snapshotov našich martov.
 
 | Tabuľka | Riadkov | Typ | SCD |
 |---|---|---|---|
-| `fact_external_flight_sale` | 127 447 (skupina 1: 31 948, skupina 6: 95 499; spolu 208 373 leteniek) | transakčný fakt | — |
-| `fact_external_theatre_sale` | 17 538 (skupina 1: 544, skupina 6: 16 994; spolu 37 922 vstupeniek) | transakčný fakt | — |
+| `fact_external_flight_sale` | 135 857 (skupina 1: 31 948, skupina 2: 8 410, skupina 6: 95 499; spolu 216 783 leteniek) | transakčný fakt | — |
+| `fact_external_theatre_sale` | 25 948 (skupina 1: 544, skupina 2: 8 410, skupina 6: 16 994; spolu 46 332 vstupeniek) | transakčný fakt | — |
 | `dim_team` | 4 (skupiny 1, 2, 6, 9) | martu | 1 |
-| `dim_airline` | 15 | martu | 1 |
-| `dim_ext_performance` | 157 (skupina 1: 90, skupina 6: 67) | martu, miesto konania → titul → predstavenie | 1 |
-| `dim_location` | 167 (5 pôvodných + 162 letísk) | konformná, role odkiaľ / kam | 0 |
+| `dim_airline` | 44 | martu | 1 |
+| `dim_ext_performance` | 281 (skupina 1: 90, skupina 2: 124, skupina 6: 67) | martu, miesto konania → titul → predstavenie | 1 |
+| `dim_location` | 195 (5 pôvodných + 190 letísk) | konformná, role odkiaľ / kam | 0 |
 | `dim_currency` | 4 (pribudli `GBP`, `XXX`) | konformná | 0 |
 | `dim_date`, `dim_time_of_day`, `dim_lead_time` | zdieľané (7.1) | konformné; dátum v roliach predaj / odlet / predstavenie | 0 |
 
 - **Konformné dimenzie:** `dim_date` (role deň predaja, deň odletu, deň predstavenia) umožňuje drill-across
-  s martom leteniek aj La Scaly; `dim_location` sa rozšírila o 162 letísk (hierarchia krajina → mesto → letisko,
-  londýnske STN, LGW, LTN, LHR a SEN majú mesto *London*). Riadky VIE, BUD, BTS a KSC sú spoločné s naším martom.
+  s martom leteniek aj La Scaly; `dim_location` sa rozšírila o 190 letísk (hierarchia krajina → mesto → letisko,
+  londýnske STN, LGW, LTN, LHR, SEN a LCY majú mesto *London*, parížske CDG, ORY a BVA mesto *Paris*). Riadky VIE,
+  BUD, BTS a KSC sú spoločné s naším martom. Jediné letisko bez mesta je `BSZ` (chybný kód v dátach skupiny 2).
   `lead_days` = deň odletu (predstavenia) − deň predaja v UTC, rovnako ako pri snapshotoch.
-- **Mena:** skupina 6 posiela letenky v EUR (`price_per_pax_eur` = pôvodná cena), vstupenky v GBP. Skupina 1
+- **Mena:** skupina 6 posiela letenky v EUR (`price_per_pax_eur` = pôvodná cena), vstupenky v GBP; skupina 2
+  letenky aj vstupenky v EUR (`eur_rate` = 1). Skupina 1
   menu neuvádza (kapitola 5.4), preto dostala technický kód ISO 4217 `XXX`. `staging.ecb_rate` obsahuje iba HUF,
   kurz GBP nemáme, takže pri GBP aj `XXX` sú `eur_rate` a stĺpce `*_eur` `NULL` a ceny ostávajú v pôvodnej mene.
   Analýzy preto priemerujú ceny iba v rámci jednej meny. Ide o **známe obmedzenie** (7.5), nie o chybu ETL:
@@ -318,6 +322,13 @@ Ide o transakčné fakty, na rozdiel od periodických snapshotov našich martov.
 - **Predpoklady:** skupina 1 neposiela počet kusov, 1 správa = 1 letenka / 1 vstupenka (`pax`, `tickets` = 1);
   miesto konania vstupeniek skupiny 1 je `neuvedené`; 18 bezplatných predajov (`0.0` / `null`) má cenu 0 alebo `NULL`.
   Čas odletu skupiny 1 je z `departure_at` (UTC), pri skupine 6 miestny čas `departure_time`.
+- **Skupina 2:** 1 správa = 1 letenka / 1 miesto. `event_id` nie je UUID (`flight-8700`), preto
+  `event_id = md5('skupina2/' || event_id)::uuid` (deterministické, rovnaké pri každom reloade), pôvodné ID ostáva
+  v `staging.team2_*.source_event_id`. Kód aerolinky je z `flight_number` (`LH 1677` → `LH`), pri 2 099 letenkách bez
+  čísla letu z názvu prvého dopravcu cez `staging.team2_airline_map` (37 názvov → IATA, codeshare „Austrian Airlines,
+  Lufthansa“ → `OS`); všetkých 8 410 leteniek má kód. `booking_ref` letenky aj `order_ref` vstupenky = `bundle-<bundle_id>`,
+  takže sa dajú spojiť (drill-across dvoch faktov, 8.9 F). Odlet a začiatok predstavenia sú v miestnom čase,
+  `section` = cenová kategória.
 
 **ETL predajov iných tímov:**
 
@@ -325,20 +336,21 @@ Ide o transakčné fakty, na rozdiel od periodických snapshotov našich martov.
 |---|---|---|
 | E | `dwh/team6/01_load_staging.sql` | `COPY ... FROM PROGRAM 'cat .../dt=*/part-*.jsonl'` (raw zóna data lake-u) → `staging.team6_raw` (jsonb 1:1) → `team6_flight_sale` (95 499), `team6_theatre_event` (17 163, z toho 16 994 predajov), deduplikácia podľa `event_id` |
 | E | `dwh/team1/01_load_staging.sql` | rovnako pre skupinu 1: `staging.team1_raw` → `team1_flight_sale` (31 948), `team1_theatre_sale` (544) |
+| E | `dwh/team2/01_load_staging.sql` | skupina 2: `staging.team2_raw` (16 820) → `team2_flight_sale` (8 410), `team2_theatre_sale` (8 410); mapovanie dopravcov, UUID z `event_id` |
 | L | `dwh/external/01_ddl.sql` | `dim_team`, `dim_airline`, `dim_ext_performance` a 2 fakty (`DROP TABLE` iba vlastných tabuliek) |
 | T+L | `dwh/external/02_etl.sql` | číselníky `staging.airport_ref` a `staging.country_ref`, doplnenie `dim_location` a `dim_currency` (`ON CONFLICT DO NOTHING`), full reload dimenzií martu a faktov v transakcii: `UNION ALL` oboch tímov do spoločného tvaru, lookup kľúčov, prepočet kurzom ECB (`LATERAL`) |
-| QA | `dwh/external/02_etl.sql` | 10 kontrol (nižšie) pred `COMMIT` s `RAISE EXCEPTION` (7.5) a informatívny prehľad riadkov bez prepočtu na EUR |
+| QA | `dwh/external/02_etl.sql` | 11 kontrol (nižšie) pred `COMMIT` s `RAISE EXCEPTION` (7.5) a informatívny prehľad riadkov bez prepočtu na EUR |
 | T+L (alt.) | `dwh/external/03_etl_incremental.sql` | inkrementálna varianta (7.5): bez `TRUNCATE`, iba nové `event_id`; nie je v štandardnom behu |
 
 Loadery čítajú všetky part-súbory datasetu z raw zóny data lake-u (`datalake/raw/skupina6/flight_sales/`,
-`skupina6/theatre_events/`, `skupina1/flight_sales/`, `skupina1/theatre_sales/`, kapitola 6). Súbory číta server
+`skupina6/theatre_events/`, `skupina1/…`, `skupina2/flight_sales/`, `skupina2/theatre_sales/`, kapitola 6). Súbory číta server
 Postgresu, preto ich `dwh/replay_from_lake.sh` najprv skopíruje do kontajnera (`docker cp` do `t10-dwh-pg:/tmp/lake/`)
 a každé načítanie zapíše do `staging.load_log` (dataset, part-súbory, riadky z raw, riadky v stagingu).
 
-**Výsledok kontrol (6. 12. 2026): všetkých 10 `OK`** – počet riadkov staging = fakt (spolu aj za každý tím),
-suma `pax` a tržieb v pôvodnej mene, počet a suma vstupeniek, žiadny duplicitný `event_id`, žiadny osirelý cudzí
-kľúč (explicitný `LEFT JOIN` na všetky dimenzie), každé letisko má mesto a krajinu (žiadne `ZZ`), pri EUR
-`total_price_eur = total_price`. Bez prepočtu na EUR ostalo 31 948 leteniek (`XXX`) a 17 538 predajov vstupeniek
+**Výsledok kontrol (6. 12. 2026): všetkých 11 `OK`** – počet riadkov staging = fakt (spolu aj za každý tím),
+suma `pax` a tržieb v pôvodnej mene, počet a suma vstupeniek, každá letenka skupiny 2 má vstupenku s rovnakým
+`bundle_id`, žiadny duplicitný `event_id`, žiadny osirelý cudzí kľúč (explicitný `LEFT JOIN` na všetky dimenzie),
+každé letisko má mesto a krajinu (`ZZ` iba známy chybný kód `BSZ`), pri EUR `total_price_eur = total_price`. Bez prepočtu na EUR ostalo 31 948 leteniek (`XXX`) a 17 538 predajov vstupeniek
 (16 994 GBP, 544 `XXX`). Druhé spustenie `02_etl.sql` dáva rovnaké počty (idempotencia). Lokálne trvá načítanie
 stagingu oboch tímov ~15 s a `02_etl.sql` 42 s (6. 12. 2026).
 
@@ -382,7 +394,7 @@ naplnenie zo stagingu v jednej transakcii. Pri súčasnom objeme je to vedomá v
 |---|---|---|---|
 | letenky | 351 913 | 68 MB | 1 min 31 s |
 | La Scala | 134 882 | 26 MB | 37 s |
-| iné tímy | 127 447 + 17 538 | 34 MB (letenky) | 42 s |
+| iné tímy | 135 857 + 25 948 | 34 MB (letenky) | 42 s |
 
 - Zber je uzavretý (letenky 6. 10. – 11. 11., La Scala 13. 10. – 3. 11.) a dáta tímov prichádzajú dávkovo
   (replay raw zóny), takže ETL beží zriedka a všetky tri marty sa obnovia za necelé 3 min.
@@ -454,6 +466,8 @@ Odtlačok (md5) kľúčov `dim_ext_performance` a `dim_airline` bol vo všetkýc
 mala iba `ON CONFLICT DO NOTHING` a `max(ext_flight_sale_id)` po troch behoch vyskočil na 382 339: Postgres
 volá `nextval()` aj pre riadky, ktoré konflikt zahodí. Anti-join `NOT EXISTS` to odstránil (nové id pokračujú
 od 127 448). Po ukážke sme mart obnovili štandardným `02_etl.sql`.
+Po doplnení skupiny 2 (6. 12.) sme inkrement overili znova: nad úplným martom vložil 0 / 0 riadkov, po zmazaní
+faktov skupiny 2 vložil 8 410 / 8 410 a 124 predstavení v `dim_ext_performance` si ponechalo svoje kľúče.
 
 ### 7.5.3 Ošetrenie chýb a kontroly kvality
 

@@ -3,8 +3,9 @@
 Kapitola opisuje prijímače dát ostatných tímov, ich uloženie do data lake-u a hodnotenie kvality prijatých dát
 podľa kritérií z časti 5.2.1. Metriky v časti 5.3 vypočítal skript [`tools/eval_skupina6.py`](tools/eval_skupina6.py)
 nad zjednotením dvoch behov prijímača (3.–4. 12. a 5. 12. 2026), metriky v časti 5.4 skript
-[`tools/eval_skupina1.py`](tools/eval_skupina1.py) nad dátami stiahnutými 5. 12. 2026. Oba skripty čítajú
-predvolene landing zónu data lake-u (`datalake/landing/skupina6/`, resp. `datalake/landing/skupina1/`).
+[`tools/eval_skupina1.py`](tools/eval_skupina1.py) nad dátami stiahnutými 5. 12. 2026 a metriky v časti 5.6 skript
+[`tools/eval_skupina2.py`](tools/eval_skupina2.py) nad dátami stiahnutými 6. 12. 2026. Skripty čítajú predvolene
+landing zónu data lake-u (`datalake/landing/skupina<N>/`).
 Kontinuitu, referenčnú integritu a odľahlé ceny (časť 5.2.1) počítajú `tools/eval_kontinuita.py`,
 `tools/eval_referencie.py`, `tools/eval_odlahle_ceny.py` a `tools/eval_divadlo_medzery.py`.
 
@@ -13,7 +14,7 @@ Kontinuitu, referenčnú integritu a odľahlé ceny (časť 5.2.1) počítajú `
 | Skript | Skupina | Kanál → dáta | Prihlásenie | Doručenie / obnova | Výstup |
 |---|---|---|---|---|---|
 | `scripts/prijimac_skupina1.py` | 1 | Kafka `flights.sales` + RabbitMQ (fronta `theatre.sales.<team>`) | SASL heslo, heslo AMQP (natvrdo v kóde) | Kafka offset, AMQP ack po zápise | JSONL |
-| `scripts/prijimac_skupina2.py` | 2 (Čajko a kol.) | MQTT `di/SKUPINA2/flights` (QoS 1, `clean_session=False`) + RabbitMQ `di.SKUPINA2.theatre` → fronta `reader.<skupina>` | spoločný účet, heslo z env `SKUPINA2_PASSWORD` | MQTT trvalá relácia, AMQP ack po zápise; história 30 dní v streame `di.SKUPINA2.history` | JSONL |
+| `scripts/prijimac_skupina2.py` | 2 (Čajko, Dziak, Kontúr) | pri štarte stream histórie `di.SKUPINA2.history` (30 dní, `x-stream-offset`), potom MQTT `di/SKUPINA2/flights` (QoS 1, `clean_session=False`) + RabbitMQ `di.SKUPINA2.theatre` → fronta `reader.team9` | spoločný účet, heslo z env `SKUPINA2_PASSWORD` alebo z výzvy | MQTT trvalá relácia, AMQP ack po zápise, deduplikácia `event_id` medzi históriou a živými správami | JSONL |
 | `scripts/prijimac_skupina6.py` | 6 (Faber, Dvorský, Mihalo) | REST `GET /api/v1/events?after=&type=ticket.sold` (pull, 15 min) + SSE `/api/v1/theatre/stream` (push) | bez prihlásenia | kurzor `next_after` / `stream_seq` uložený **po** zápise; `Last-Event-ID` pri reconnecte | JSONL |
 
 Spoločný vzor všetkých prijímačov:
@@ -25,13 +26,14 @@ Spoločný vzor všetkých prijímačov:
   Nič sa neukladá mimo data lake-u; `scripts/datalake.py ingest` z landing zóny vytvorí nemennú raw zónu
   `datalake/raw/skupina<N>/<dataset>/dt=YYYY-MM-DD/` (validácia, deduplikácia, partície podľa dňa udalosti,
   neplatné záznamy do `datalake/quarantine/`, kapitola 6.5) a z raw sa dáta načítajú do stagingu a DWH
-  (kapitoly 6.10 a 7.4): `fact_external_flight_sale` 95 499 (skupina 6) + 31 948 (skupina 1) riadkov,
-  `fact_external_theatre_sale` 16 994 + 544 riadkov (zo skupiny 6 iba udalosti `theatre_ticket.sold`).
+  (kapitoly 6.10 a 7.4): `fact_external_flight_sale` 95 499 (skupina 6) + 31 948 (skupina 1) + 8 410 (skupina 2)
+  riadkov, `fact_external_theatre_sale` 16 994 + 544 + 8 410 riadkov (zo skupiny 6 iba udalosti `theatre_ticket.sold`).
 
 **Od kedy máme dáta.** Do data lake-u sa majú ukladať dáta od spustenia generátorov ostatných tímov. Skupina 6
 drží celú históriu v REST API, preto prijímač pri prvom behu stiahol všetko od začiatku (10. 10. 2026) a výpadok
 prijímača nič nestratí. Skupina 1 publikuje do Kafky, ktorá drží iba ≈ 8 dní, takže jej dáta máme až od
-27. 11. 2026. Od skupiny 2 dáta nemáme, lebo nemáme heslo k jej brokeru (`SKUPINA2_PASSWORD`).
+27. 11. 2026. Skupina 2 drží históriu v RabbitMQ Streame iba 30 dní; heslo sme dostali až 6. 12. 2026, takže
+prijímač stiahol predaje od 6. 11. 2026. Predaje skupiny 2 z 9. 10. – 5. 11. už nie sú dostupné a v data lake-u chýbajú.
 
 **Duplicitný kód.** `src/main/python/collect_flights_rest.py`, `collect_theatre_sse.py` a `collect_theatre_RabbitMQ.py`
 sú staršie verzie tých istých prijímačov (skupina 6 a RabbitMQ s natvrdo zapísaným heslom) a
@@ -59,13 +61,15 @@ sa ukladá najviac raz za 5 s (a vždy pri odpojení) a obe slučky zachytávaj�
 | 6 | divadlo (SSE) | **17 163** udalostí, 10. 10. – 5. 12. 2026 |
 | 1 | letenky (Kafka) | **31 948** predajov, 27. 11. – 5. 12. 2026 |
 | 1 | vstupenky (RabbitMQ) | **544** predajov, 28. 11. – 5. 12. 2026 |
-| 2 | letenky + vstupenky | nezozbierané: chýba heslo (`SKUPINA2_PASSWORD`), hodnotená iba dokumentácia |
+| 2 | letenky (MQTT + stream histórie) | **8 410** predajov, 6. 11. – 6. 12. 2026 |
+| 2 | vstupenky (RabbitMQ + stream histórie) | **8 410** predajov, 6. 11. – 6. 12. 2026 (každá spárovaná s letenkou cez `bundle_id`) |
 
 **Ako sa zbieralo.** Skupina 6: dva behy `prijimac_skupina6.py`, 3.–4. 12. (`datalake/landing/skupina6/`) a 5. 12.
 od nulového kurzora (`datalake/landing/skupina6_2026-12-05/`). Skupina 1: `prijimac_skupina1.py` spustený 5. 12.
 s `TEAM = "team9"` (consumer group Kafka `team9`, fronta `theatre.sales.team9`, preto súbory `team9_*.jsonl`).
 Heslá sú **natvrdo v kóde** prijímača, a teda aj v gite; odporúčané riešenie je čítať ich z premenných
-prostredia ako pri skupine 2. Kafka číta od `earliest`, takže sme dostali
+prostredia ako pri skupine 2. Skupina 2: `prijimac_skupina2.py` spustený 6. 12. s názvom skupiny `team9`; pri štarte
+dočítal stream histórie od začiatku (16 820 správ), potom pokračuje živými správami. Kafka číta od `earliest`, takže sme dostali
 celú históriu, ktorú broker drží (od 27. 11.). Fronta RabbitMQ drží iba správy od svojho vytvorenia, prvý predaj je z 28. 11.
 
 **Prečo je súbor skupiny 6 z 5. 12. menší (71 036 riadkov, 57 MB oproti 95 499 / 77 MB).** Nový beh začal
@@ -228,55 +232,101 @@ a plochú štruktúru bez obálky.
 | | Skupina 6 | Skupina 1 | Skupina 2 |
 |---|---|---|---|
 | kanály | REST pull + SSE push | Kafka + RabbitMQ | MQTT + RabbitMQ |
-| prihlásenie | žiadne | heslo natvrdo v kóde | heslo z env (nemáme) |
-| história | celá (REST `after=0`, SSE `Last-Event-ID`) | Kafka od 27. 11., fronta od vytvorenia | stream 30 dní (podľa dok.) |
-| objem leteniek / vstupeniek za deň | ≈ 1 400 – 1 800 / ≈ 230 – 370 | ≈ 3 840 / ≈ 77 | – |
-| bohatosť schémy | vysoká (obálka, tarify, obsadenosť, väzba na predstavenie) | nízka (cena, let, čas) | stredná (podľa dok.) |
-| mena | EUR / GBP, uvedená | neuvedená | `price_eur` + `currency` |
-| duplicity, chyby, karanténa | 0 / 0 / 0 | 0 / 0 / 0 | – |
-| výpadky | 73 h (5. – 8. 11.) | žiadny (za 8,5 dňa) | – |
-| dokumentácia | áno, presná | nie | áno |
+| prihlásenie | žiadne | heslo natvrdo v kóde | heslo z env alebo výzvy |
+| história | celá (REST `after=0`, SSE `Last-Event-ID`) | Kafka od 27. 11., fronta od vytvorenia | stream 30 dní: 6. 11. – 6. 12. |
+| objem leteniek / vstupeniek za deň | ≈ 1 400 – 1 800 / ≈ 230 – 370 | ≈ 3 840 / ≈ 77 | ≈ 160 – 460 párov letenka + vstupenka |
+| bohatosť schémy | vysoká (obálka, tarify, obsadenosť, väzba na predstavenie) | nízka (cena, let, čas) | stredná (zdroj, dopravca, prestupy, kategória, miesto; `bundle_id`) |
+| mena | EUR / GBP, uvedená | neuvedená | EUR (`price_eur` + `currency`) |
+| duplicity, chyby, karanténa | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| výpadky | 73 h (5. – 8. 11.) | žiadny (za 8,5 dňa) | žiadny (98,9 % slotov, max. 30 min) |
+| dokumentácia | áno, presná | nie | áno, PDF so skriptom; 2 rozpory s dátami |
 
 **Matica výsledkov** podľa kritérií z 5.2.1 (body 0 – 2, v zátvorke rozhodujúca hodnota):
 
 | Kritérium (váha) | Skupina 6 | Skupina 1 | Skupina 2 |
 |---|---|---|---|
-| K1 úplnosť (15) | **2** – 0 `NULL` v povinných poliach (`flight_number` 27 759× `NULL` je voliteľné), mena, počet aj miesto prítomné | **0** – vstupenky bez meny, počtu kusov aj miesta; letenky bez meny; `price` 6× `NULL` | – (bez dát) |
-| K2 jedinečnosť (10) | **2** – 0 duplicít `event_id` / `booking_id`; 88 199 opakovaných doručení pri ingeste, všetky obsahovo zhodné (0 konfliktov) | **2** – 0 duplicít `event_id`, 0 rovnakých obsahov s iným `event_id` | – |
-| K3 validita (10) | **2** – 0 nečitateľných, 0 v karanténe zo 112 662 | **2** – 0 nečitateľných, 0 v karanténe z 32 492 | – |
-| K4 konzistencia (15) | **2** – 1 porušenie (pokles `seats_sold_after`) z 95 499 = 0,001 %; aritmetika a väzby 0 porušení | **1** – 0 porušení `flight_id`, `performance_id`, časov; aritmetika sa overiť nedá (chýba počet), bezplatné podujatie raz `0.0`, raz `null` | – |
-| K5 včasnosť, kontinuita (15) | **0** – výpadok 73,3 h bez spätného doplnenia, pokrytie hodín 94,4 % | **2** – max. medzera 0,3 h (letenky) a 1,2 h (vstupenky), pokrytie hodín 100 % | – |
-| K6 vierohodnosť (10) | **2** – ceny 14 – 1 407 EUR, extrémy 1,4 % zodpovedajú pozorovaným cenám; `data_origin` odlišuje simuláciu | **1** – ceny reálne (medián FR 23, DE 140; mena neuvedená), ale tok 40 predajov / 15 min bez denného cyklu, iba celé čísla | – |
-| K7 súlad s dok., schéma (5) | **1** – 2 nezdokumentované typy udalostí; 1 verzia na stream (v2 95 499, v1 17 163), prechod na v2 nespätne kompatibilný | **0** – dokumentácia chýba (schéma stabilná, v1 32 492×) | – |
-| K8 dostupnosť, doručenie (10) | **2** – REST `after=0` a SSE `Last-Event-ID` prehrajú celú históriu; `pub_seq` / `stream_seq` + `event_id` | **1** – Kafka ≈ 8 dní, fronta iba od vytvorenia, bez poradového čísla | **0** – bez hesla nedostupné (dok. sľubuje 30 dní histórie) |
-| K9 dokumentácia (5) | **2** – 2 strany, príklady, pravidlá kurzora a deduplikácie | **0** – žiadna | **2** – PDF, skript prijímača, riešenie chýb |
-| K10 bezpečnosť (5) | **1** – bez autentifikácie (verejné čítanie), tajomstvá nie sú potrebné | **0** – heslá v kóde, `SASL_PLAINTEXT` na verejnej IP | **1** – heslo z premennej prostredia, ale jeden účet pre všetky skupiny |
-| **Skóre (0 – 100)** | **80** | **52,5** | **7,5 z 20** hodnotiteľných bodov; celkovo nehodnotiteľné |
+| K1 úplnosť (15) | **2** – 0 `NULL` v povinných poliach (`flight_number` 27 759× `NULL` je voliteľné), mena, počet aj miesto prítomné | **0** – vstupenky bez meny, počtu kusov aj miesta; letenky bez meny; `price` 6× `NULL` | **2** – 0 `NULL` okrem `flight_number` (2 099×, 25 %, iba zdroje Austrian.com a Aviasales); mena, miesto aj kategória prítomné |
+| K2 jedinečnosť (10) | **2** – 0 duplicít `event_id` / `booking_id`; 88 199 opakovaných doručení pri ingeste, všetky obsahovo zhodné (0 konfliktov) | **2** – 0 duplicít `event_id`, 0 rovnakých obsahov s iným `event_id` | **2** – 0 duplicít `event_id`, to isté miesto predané 0×; `ticket_id` sa opakuje 5 203× (id ponuky, nie predaja) |
+| K3 validita (10) | **2** – 0 nečitateľných, 0 v karanténe zo 112 662 | **2** – 0 nečitateľných, 0 v karanténe z 32 492 | **2** – 0 nečitateľných, 0 v karanténe zo 16 820; 1 podozrivý kód letiska `BSZ` |
+| K4 konzistencia (15) | **2** – 1 porušenie (pokles `seats_sold_after`) z 95 499 = 0,001 %; aritmetika a väzby 0 porušení | **1** – 0 porušení `flight_id`, `performance_id`, časov; aritmetika sa overiť nedá (chýba počet), bezplatné podujatie raz `0.0`, raz `null` | **2** – 8 410 z 8 410 leteniek má vstupenku s rovnakým `bundle_id` a `sold_at`; prílet 3 – 48 h pred predstavením (0 mimo); predaj po odlete či začiatku 0×; 3 predstavenia zmenili názov |
+| K5 včasnosť, kontinuita (15) | **0** – výpadok 73,3 h bez spätného doplnenia, pokrytie hodín 94,4 % | **2** – max. medzera 0,3 h (letenky) a 1,2 h (vstupenky), pokrytie hodín 100 % | **2** – 1 502 z 1 519 slotov 6:00 – 18:00 (98,9 %), max. medzera 30 min, 0 dní bez predaja |
+| K6 vierohodnosť (10) | **2** – ceny 14 – 1 407 EUR, extrémy 1,4 % zodpovedajú pozorovaným cenám; `data_origin` odlišuje simuláciu | **1** – ceny reálne (medián FR 23, DE 140; mena neuvedená), ale tok 40 predajov / 15 min bez denného cyklu, iba celé čísla | **1** – ceny letov 11 – 1 086 EUR podľa zdroja (Aviasales medián 53, eSky 278), ale umelý rozvrh 6:00 – 18:00 a kategória 1 patrí k najlacnejším (medián 15 EUR) |
+| K7 súlad s dok., schéma (5) | **1** – 2 nezdokumentované typy udalostí; 1 verzia na stream (v2 95 499, v1 17 163), prechod na v2 nespätne kompatibilný | **0** – dokumentácia chýba (schéma stabilná, v1 32 492×) | **1** – polia presne podľa dok. (v1 16 820×), ale „1 – 5 párov“ v slote vs. až 19 a „kategória 1 = najdrahšia“ vs. dáta |
+| K8 dostupnosť, doručenie (10) | **2** – REST `after=0` a SSE `Last-Event-ID` prehrajú celú históriu; `pub_seq` / `stream_seq` + `event_id` | **1** – Kafka ≈ 8 dní, fronta iba od vytvorenia, bez poradového čísla | **1** – stream prehrá 30 dní (overené), staršie predaje (9. 10. – 5. 11.) sú stratené |
+| K9 dokumentácia (5) | **2** – 2 strany, príklady, pravidlá kurzora a deduplikácie | **0** – žiadna | **2** – PDF, skript prijímača, skript histórie, riešenie chýb |
+| K10 bezpečnosť (5) | **1** – bez autentifikácie (verejné čítanie), tajomstvá nie sú potrebné | **0** – heslá v kóde, `SASL_PLAINTEXT` na verejnej IP | **1** – TLS a heslo z premennej prostredia, ale jeden účet pre všetky skupiny |
+| **Skóre (0 – 100)** | **80** | **52,5** | **85** |
 
 Výpočet: skupina 6 = 15 + 10 + 10 + 15 + 0 + 10 + 2,5 + 10 + 5 + 2,5 = 80; skupina 1 = 0 + 10 + 10 + 7,5 + 15 + 5
-+ 0 + 5 + 0 + 0 = 52,5. Pri rovnakých váhach (10 × 10) vychádza 80 a 45, poradie teda nezávisí od voľby váh.
-Skupina 2 nemá dáta, preto sa K1 – K7 (80 bodov) nedajú posúdiť a celkové skóre neuvádzame.
++ 0 + 5 + 0 + 0 = 52,5; skupina 2 = 15 + 10 + 10 + 15 + 15 + 5 + 2,5 + 5 + 5 + 2,5 = 85. Pri rovnakých váhach
+(10 × 10) vychádza skupina 2 a skupina 6 zhodne 80, skupina 1 45. Poradie skupín 2 a 6 teda **závisí od váh**:
+skupina 2 vedie vďaka kontinuite (K5), skupina 6 vďaka dĺžke histórie (K8); skupina 1 je posledná pri oboch voľbách.
 
 **Zdôvodnenie.** Na analýzu je najvhodnejšia skupina 6: dlhá história, bohatá schéma bez chýb a so
 skontrolovateľnými väzbami; jej jediná zásadná slabina je 73-hodinový výpadok, ktorý treba v denných analýzach
 vylúčiť. Skupina 1 má čisté a súvislé dáta, ale bez meny, počtu kusov a dokumentácie, s krátkou históriou
-a slabým zabezpečením, preto sa jej ceny v DWH neprepočítavajú na EUR (kód `XXX`, kapitola 7.4). Skupinu 2
-vieme posúdiť iba podľa dokumentácie.
+a slabým zabezpečením, preto sa jej ceny v DWH neprepočítavajú na EUR (kód `XXX`, kapitola 7.4). Skupina 2 má
+najčistejšie a najlepšie previazané dáta (každý predaj = letenka + vstupenka, EUR, bez výpadku), ale iba 31 dní
+histórie a zjavne umelý rozvrh predajov; na otázku sezóny (december) preto stačí menej ako skupina 6.
 
-## 5.6 Zhodnotenie dokumentácie skupiny 2 (bez dát)
+## 5.6 Skupina 2 (Čajko, Dziak, Kontúr)
 
-Prijímač `scripts/prijimac_skupina2.py` je pripravený a zapisoval by do `datalake/landing/skupina2/`. Heslo
-`SKUPINA2_PASSWORD` nemáme, preto od skupiny 2 nemáme žiadne dáta a v data lake-u ani DWH pre ňu nie je dataset.
-Hodnotíme iba dokumentáciu, PDF „Pripojenie na stream SKUPINA2“ (9. 10. 2026):
+Dokumentácia je PDF „Pripojenie na stream SKUPINA2“ (9. 10. 2026) so skriptom prijímača a skriptom na dočítanie
+histórie. Skupina 2 predáva **balíky**: letenku do Mníchova (MQTT) a vstupenku do Bayerische Staatsoper (RabbitMQ),
+obe s rovnakým `bundle_id`. Heslo k spoločnému účtu sme dostali 6. 12. 2026.
+
+**Ako sa zbieralo.** `prijimac_skupina2.py` podľa návodu, rozšírený o dočítanie histórie pri štarte:
+najprv číta stream `di.SKUPINA2.history` od `x-stream-offset = first` (alebo od zadaného dňa), až potom otvorí MQTT
+a frontu `reader.team9`, takže naraz drží najviac jedno AMQP spojenie, ako žiada návod. História a živé správy sa
+prekrývajú, preto sa každé `event_id` zapíše iba raz (množina sa pri štarte načíta zo súborov v landing zóne).
+Prvý beh: 16 820 správ z histórie, 0 duplicít; ingest do raw 8 410 + 8 410 záznamov, 0 v karanténe (1,4 s).
+
+**Letenky, MQTT `di/SKUPINA2/flights`** (`eval_skupina2.py`):
+
+| Metrika | Výsledok |
+|---|---|
+| riadkov / unikátnych `event_id` | 8 410 / 8 410, bez duplicít; 1 schéma, `schema_version` 1 |
+| rozsah | predaj 6. 11. 07:15 – 6. 12. 18:00 (31 dní = 30-dňová história + živé správy), odlet 6. 11. 2026 – 31. 1. 2027 |
+| trasy | 63 letísk → MUC; FRA 1 941, HAM 1 640, DUS 1 291, VIE 1 005, BUD 458; `BSZ` (1×, Ajet z Aviasales) je kód letiska na Aljaške, teda chyba zdroja |
+| zdroje | eSky.sk 6 311, Austrian.com 1 558, Aviasales (Travelpayouts API) 541 |
+| prázdne polia | `flight_number` 2 099× (25 %), iba pri Austrian.com a Aviasales; ostatné polia vždy vyplnené |
+| dopravcovia | 46 hodnôt `airline`, 600× codeshare ako zoznam („Austrian Airlines, Lufthansa“); kód IATA je len v `flight_number` |
+| `ticket_id` | 3 207 unikátnych z 8 410 → je to id ponuky, nie predaja; kľúčom je `event_id` |
+| cena | 11 – 1 086,14 EUR, medián 268,67; medián podľa zdroja: eSky 278,40, Austrian.com 291,32, Aviasales 53,00 |
+| konzistencia | odlet pred predajom 0×, predstih 0 – 60 dní (medián 11); prílet po odlete vždy |
+
+**Vstupenky, RabbitMQ `reader.team9`:**
+
+| Metrika | Výsledok |
+|---|---|
+| riadkov / unikátnych `event_id` | 8 410 / 8 410, bez duplicít, bez prázdnych polí, mena vždy EUR |
+| predstavenia | 124 (`perf_id`), 16 miest konania, typy Oper 5 223, Konzert 1 138, Extra 737, Ballett 662 …; najčastejšie *La Bohème* 1 523, *La Traviata* 1 329 |
+| zmeny popisu | 3 `perf_id` zmenili názov (napr. dirigent *Robin Ticciati* → *Thomas Søndergård*); v DWH SCD 1, platí posledný |
+| miesta | to isté miesto (`perf_id`, `category`, `seat_no`) predané 0× viackrát |
+| cena podľa kategórie | medián 1: 15, 2: 115, 3: 95, 4: 40, … 8: 11 EUR; **kategória 1 je jedna z najlacnejších**, hoci podľa návodu je najdrahšia |
+| konzistencia | predaj po začiatku predstavenia 0× |
+
+**Väzba letenka – vstupenka a kontinuita:**
+
+| Metrika | Výsledok |
+|---|---|
+| páry `bundle_id` | 8 410 z 8 410 leteniek má vstupenku, 0 vstupeniek bez letenky, 0 `bundle_id` s 2 letenkami; `sold_at` v páre rovnaký vždy |
+| prílet → začiatok predstavenia | 3,0 – 48,0 h, mimo intervalu z návodu 0× |
+| rozvrh | 1 502 z 1 519 slotov 6:00 – 18:00 po 15 min (98,9 %), 0 predajov mimo plánu; chýba 5 slotov na začiatku okna histórie (6. 11.) a 12 jednotlivých |
+| veľkosť dávky | 1 – 19 párov v slote, 44 % slotov (668 z 1 502) má viac ako 5 párov (návod: 1 – 5) |
+
+**Hodnotenie:**
 
 - **Silné stránky:**
-  - Prijímač v jednom skripte s automatickou registráciou fronty `reader.<skupina>`.
-  - Trvalé MQTT relácie a fronty prežijú výpadok prijímača (fronta zanikne po 28 dňoch nečítania).
-  - História 30 dní cez RabbitMQ Stream (`x-stream-offset`).
-  - `bundle_id` spája letenku a vstupenku jedného nákupu.
-  - Tabuľka riešení častých chýb.
+  - Najlepšie previazané dáta zo všetkých tímov: každý predaj je letenka + vstupenka s overiteľnou väzbou
+    (`bundle_id`, rovnaký čas predaja, prílet 3 – 48 h pred predstavením).
+  - Bez duplicít, chýb a výpadkov; ceny v EUR, takže sa dajú priamo porovnať s naším martom.
+  - Stream histórie umožnil stiahnuť dáta aj po 4 týždňoch: bez neho by sme mali iba živé správy od 6. 12.
+  - Dokumentácia s hotovým prijímačom, skriptom histórie a tabuľkou chýb.
 - **Slabé stránky:**
-  - Jeden spoločný účet pre všetky skupiny: jedna skupina môže omylom odpojiť druhú (rovnaké `client_id`).
-  - Predaje iba 6:00 – 18:00 každých 15 min; nie je to prirodzený tok.
-  - Ceny pomenované `price_eur` spolu s poľom `currency`, teda redundantné.
-  - Bez reálnych dát nevieme overiť kvalitu.
+  - História iba 30 dní: predaje z 9. 10. – 5. 11. sú stratené (u skupiny 6 je k dispozícii celá história).
+  - Umelý rozvrh 6:00 – 18:00 každých 15 min a dávky až 19 párov (návod uvádza 1 – 5).
+  - Kategória 1 má mediánovú cenu 15 EUR, teda opak „1 = najdrahšia“ z návodu; s cenou kategórie preto nepracujeme.
+  - `event_id` nie je UUID (`flight-<n>`), `ticket_id` nie je unikátny a kód aerolinky chýba pri 25 % leteniek;
+    v DWH ich riešime deterministickým UUID, kľúčom `event_id` a mapovaním názvu dopravcu (kapitola 7.4).
+  - Jeden spoločný účet pre všetky skupiny: rovnaký `client_id` u dvoch skupín sa navzájom odpája.

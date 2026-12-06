@@ -367,13 +367,14 @@ Preto príbeh La Scaly stavia na voľných miestach a cenách, nie na simulovano
    590 miest), čo sa hodí k najlacnejšiemu priletu 5. 12. (8.4).
 3. Pri vypredaných predstaveniach sa oplatí sledovať posledné 2 – 3 dni: miesta sa vracajú.
 
-## 8.9 Predaje iných tímov: je december drahý aj do Londýna?
+## 8.9 Predaje iných tímov: je december drahý aj do Londýna a Mníchova?
 
 Dotazy sú pohľady v [`dwh/external/10_analyza.sql`](../../dwh/external/10_analyza.sql) nad martom predajov iných
 tímov (kapitola 7.4), výsledky v `data/v_ext_q*.csv`. Dáta: skupina 6 = 95 499 predajov leteniek (176 425 leteniek,
 EUR, predaj 10. 10. – 3. 12.) a 16 994 predajov vstupeniek (GBP), skupina 1 = 31 948 leteniek a 544 vstupeniek
-(predaj 27. 11. – 5. 12., **bez meny**). Všetky lety iných tímov smerujú do Londýna, naše do Milána. Ceny sa
-priemerujú iba v rámci jednej meny; ceny skupiny 1 nie sú v EUR a s ostatnými sa porovnávajú iba relatívne.
+(predaj 27. 11. – 5. 12., **bez meny**), skupina 2 = 8 410 balíkov letenka + vstupenka (EUR, predaj 6. 11. – 6. 12.).
+Lety skupín 1 a 6 smerujú do Londýna, skupiny 2 do Mníchova, naše do Milána. Ceny sa priemerujú iba v rámci jednej
+meny; ceny skupiny 1 nie sú v EUR a s ostatnými sa porovnávajú iba relatívne.
 
 ### A – Roll-up / drill-down: tím → mesiac odletu → aerolínia
 
@@ -402,11 +403,21 @@ GROUP BY ROLLUP (t.team_code, (d.year, d.month), a.airline_code);
 | | **december 2026** | **19 010** | 19 010 | 49,11 | 14,9 |
 | | január – marec 2027 | 12 326 | 12 326 | 27,17 – 41,82 | 44 – 99 |
 | | **spolu** | 31 948 | 31 948 | 43,27 | 30,1 |
+| skupina 2 (EUR) | november 2026 | 4 324 | 4 324 | 333,24 | 7,1 |
+| | **december 2026** | **3 870** | 3 870 | 254,49 | 19,1 |
+| | január 2027 | 216 | 216 | 109,31 | 38,1 |
+| | **spolu** | 8 410 | 8 410 | 291,25 | 13,5 |
 
 December je u oboch tímov mesiac s najväčším počtom predaných leteniek (40 % u skupiny 6, 60 % u skupiny 1).
 Drill-down na aerolínie (december, skupina 6) ukazuje dve cenové hladiny: nízkonákladové Ryanair 57,25,
 Wizz Air 61,41, easyJet 88,00 EUR a tradičné British Airways 200,02 a Austrian 186,56 EUR. Vysoký priemer
 októbra spôsobuje krátky predstih (Ø 7 dní), nie sezóna.
+
+Pri skupine 2 klesá priemer z novembra (333 EUR) na január (109 EUR), ale **nie je to sezóna**: história má iba
+30 dní predaja (6. 11. – 6. 12.), preto novembrové odlety boli kúpené v priemere 7 dní vopred, decembrové 19 a
+januárové 38 dní vopred. Mesiac odletu je tu zamenený s predstihom (pozri D). Drill-down na december ukazuje
+tradičných dopravcov do Mníchova: Lufthansa 2 712 predajov (Ø 288,84 EUR), Austrian 368 (265,96), Eurowings 291
+(203,83), Condor 181 (155,17); nízkonákladové Vueling (51,45) a Pegasus (58,62) majú spolu iba 144 predajov.
 
 ### B – Drill-across cez konformnú `dim_date`: naše ceny do Milána vs. predaje do Londýna v decembri
 
@@ -426,16 +437,16 @@ LEFT JOIN ext  e ON e.date_key = d.date_key
 WHERE d.year = 2026 AND d.month = 12;
 ```
 
-| Deň odletu | Naša Ø / min EUR (Milano) | Sk. 6 predajov | Sk. 6 Ø EUR | Sk. 1 predajov | Sk. 1 Ø (bez meny) |
-|---|---|---|---|---|---|
-| 5. 12. (So) | 22,29 / 15,95 | 1 408 | 100,73 | 889 | 44,37 |
-| **7. 12. (Po)** | 82,02 / 29,00 | 1 721 | 96,40 | 884 | 38,99 |
-| **8. 12. (Ut, sviatok)** | **260,53** / 127,00 | 1 309 | 89,88 | 769 | 46,90 |
-| 9. 12. (St) | 126,47 / 86,00 | 1 138 | 74,03 | 505 | 44,79 |
-| 25. 12. (Pi, sviatok) | 90,51 / 20,00 | **404** | 98,97 | 445 | 86,81 |
-| 29. 12. (Ut) | 27,79 / 16,90 | 765 | 171,58 | 468 | 85,06 |
-| **30. 12. (St)** | 55,94 / 25,62 | 491 | **187,81** | 436 | 85,11 |
-| **december Ø** | **51,62** | 38 560 (spolu) | **98,83** | 19 010 (spolu) | |
+| Deň odletu | Naša Ø / min EUR (Milano) | Sk. 6 predajov | Sk. 6 Ø EUR | Sk. 1 predajov | Sk. 1 Ø (bez meny) | Sk. 2 predajov | Sk. 2 Ø EUR (Mníchov) |
+|---|---|---|---|---|---|---|---|
+| 5. 12. (So) | 22,29 / 15,95 | 1 408 | 100,73 | 889 | 44,37 | 134 | 244,70 |
+| **7. 12. (Po)** | 82,02 / 29,00 | 1 721 | 96,40 | 884 | 38,99 | 268 | 304,19 |
+| **8. 12. (Ut, sviatok)** | **260,53** / 127,00 | 1 309 | 89,88 | 769 | 46,90 | 168 | 304,31 |
+| 9. 12. (St) | 126,47 / 86,00 | 1 138 | 74,03 | 505 | 44,79 | 64 | 257,08 |
+| 25. 12. (Pi, sviatok) | 90,51 / 20,00 | **404** | 98,97 | 445 | 86,81 | 83 | 164,95 |
+| 29. 12. (Ut) | 27,79 / 16,90 | 765 | 171,58 | 468 | 85,06 | 73 | 171,71 |
+| **30. 12. (St)** | 55,94 / 25,62 | 491 | **187,81** | 436 | 85,11 | 49 | 165,67 |
+| **december Ø** | **51,62** | 38 560 (spolu) | **98,83** | 19 010 (spolu) | | 3 870 (spolu) | 232,92 |
 
 Riadok „december Ø“ je priemer 31 denných hodnôt tabuľky (každý deň odletu má váhu 1). Preto sa líši od
 priemerov v 8.2 (51,27) a v 8.9 A (94,00): tie sú priemerom cez všetky riadky mesiaca, kde dni s viac
@@ -450,21 +461,27 @@ Spojenie martov cez zdieľanú `dim_date` potvrdzuje, že špička okolo 7. – 
 (skupina 6 Ø 89,88 EUR 8. 12., pod priemerom decembra). Londýnska špička je **medzi sviatkami a Silvestrom**
 (29. – 30. 12.: skupina 6 171 – 188 EUR, skupina 1 85 oproti decembrovému priemeru 49). Korelácia dennej ceny do Milána
 s cenami do Londýna je nulová (r = −0,09 so skupinou 6), ceny dvoch cudzích tímov spolu korelujú (r = 0,58).
+Ceny skupiny 2 do Mníchova sú najvyššie 7. – 8. 12. (304 EUR) a ku koncu decembra klesajú na ≈ 165 EUR
+(r = 0,22 s Milánom, −0,42 so skupinou 6). Zhoda s milánskou špičkou je však **náhodná**: skupina 2 predávala
+iba od 6. 11., takže začiatkom decembra sa lietalo s kratším predstihom než koncom mesiaca (A, D). Denné ceny
+skupiny 2 preto o sezóne nevypovedajú.
 
 ### C – Drill-across cez konformnú `dim_location`: rovnaké letisko odletu
 
 Pohľad `v_ext_qc_spolocne_letiska`: rovnaký vzor ako B, spoločná úroveň je letisko (rola miesto odletu),
-`JOIN` (nie `LEFT JOIN`) ponechá iba letiská prítomné v oboch martoch.
+`JOIN` (nie `LEFT JOIN`) ponechá iba letiská prítomné v našom marte aj v predajoch skupiny 6 alebo 2.
 
-| Letisko | Naša Ø / min EUR (do Milána, ponuka) | Sk. 6 predajov | Sk. 6 Ø / min EUR (do Londýna, predaj) |
-|---|---|---|---|
-| BUD | 51,14 / 14,85 | 20 290 | 112,09 / 14,99 |
-| VIE | 55,04 / 14,99 | 16 542 | 156,04 / 16,99 |
-| BTS | 46,36 / 15,00 | 7 192 | 68,73 / 14,99 |
+| Letisko | Naša Ø / min EUR (do Milána, ponuka) | Sk. 6 predajov | Sk. 6 Ø / min EUR (do Londýna, predaj) | Sk. 2 predajov | Sk. 2 Ø / min EUR (do Mníchova, predaj) |
+|---|---|---|---|---|---|
+| BUD | 51,14 / 14,85 | 20 290 | 112,09 / 14,99 | 458 | 311,85 / 217,08 |
+| VIE | 55,04 / 14,99 | 16 542 | 156,04 / 16,99 | 1 005 | 312,60 / 178,48 |
+| BTS | 46,36 / 15,00 | 7 192 | 68,73 / 14,99 | – | – |
 
 Minimálne ceny z rovnakých letísk sú prakticky rovnaké (≈ 15 EUR, Ryanair), priemery sa však nedajú porovnať
 1 : 1: náš priemer je najlacnejšia ponuka dňa, priemer skupiny 6 je skutočne predaná letenka vrátane British
 Airways a Austrian (preto VIE 156 EUR). KSC v našom marte nemá dáta, skupina 6 má z Košíc 4 190 predajov.
+Skupina 2 predáva z Viedne a Budapešti iba tradičných dopravcov (Austrian, Lufthansa), preto je jej minimum
+178 – 217 EUR, teda 12 – 15× viac ako najlacnejšia ponuka do Milána či Londýna z toho istého letiska.
 
 ### D – Porovnanie cez konformnú `dim_lead_time` (úroveň kôš): predstih nákupu
 
@@ -476,6 +493,7 @@ medián `percentile_cont(0.5)`. Koše sú rovnaké ako v našom E (8.6), lebo di
 | Náš priemer EUR (8.6, ponuka) | **78,85** | 58,39 | **43,44** | 49,22 | 62,33 |
 | Sk. 6 medián EUR (predaj) | **121,99** | 90,00 | 74,00 | **69,00** | 76,00 |
 | Sk. 1 medián (bez meny, predaj) | **58** | 28 | 37 | 26 | **23** |
+| Sk. 2 medián EUR (predaj) | **359,53** | 282,98 | **223,28** | 52,00 | – |
 
 Zhoda s naším pravidlom z 8.6 je iba čiastočná. **Zhoduje sa** to, že posledný týždeň je najdrahší
 (skupina 6 o 77 % drahšie než 30 – 60 dní vopred, my o 82 % než 14 – 30 dní). **Nezhoduje sa** optimum:
@@ -484,17 +502,60 @@ je u skupiny 1 dokonca drahšie ako 7 – 14 dní. Porovnanie je navyše nerovna
 ponuky, ich medián je cena simulovaného predaja, a koše majú u nás odlišnú skladbu mesiacov odletu (8.6).
 Spoľahlivý je teda iba záver „nekupovať posledný týždeň“, nie konkrétne optimálne okno.
 
+Skupina 2 ukazuje, prečo treba pri predstihu robiť drill-down na zdroj. Kôš 30 – 60 dní (52 EUR) tvorí **iba**
+Aviasales (348 predajov, nízkonákladoví dopravcovia, napr. Barcelona Ø 53 EUR); Austrian.com predáva najviac 14 dní
+vopred, eSky.sk najviac 30. V rámci jedného zdroja pravidlo platí: eSky.sk < 7 d 406,08, 7 – 14 d 318,95,
+14 – 30 d 241,27 EUR (−41 %); Austrian.com < 7 d 336,61, 7 – 14 d 285,16 EUR. Bez rozdelenia podľa zdroja by
+skok na 52 EUR vyzeral ako efekt predstihu, hoci ide o inú skladbu ponuky (Simpsonov paradox).
+
 ### E – Vstupenky (roll-up / drill-down tím → mesiac predstavenia → titul)
 
 Pohľad `v_ext_qd_divadlo` (poradie pohľadov v SQL je D = vstupenky, E = predstih, v texte naopak).
 
 Skupina 6 predala 37 378 vstupeniek do London Coliseum (2,60 mil. GBP, Ø 69,49 GBP), v decembri 17 772, z toho
 *Nutcracker* 10 809. Skupina 1 poslala 544 vstupeniek na 90 predstavení (Ø 27,92, bez meny a miesta konania),
-v decembri hlavne *The Afronauts* (137). GBP ani neuvedenú menu nevieme prepočítať na EUR (`staging.ecb_rate`
-má iba HUF), preto sa vstupenky s La Scalou porovnávajú iba počtom, nie cenou.
+v decembri hlavne *The Afronauts* (137). Skupina 2 predala 8 410 miest v Bayerische Staatsoper (297 413 EUR,
+Ø 35,36 EUR), z toho 4 118 na decembrové predstavenia (Ø 27,65 EUR); najčastejšie *La Bohème* (1 523),
+*La Traviata* (1 329) a *Die Zauberflöte* (1 022). GBP ani neuvedenú menu nevieme prepočítať na EUR
+(`staging.ecb_rate` má iba HUF), preto sa vstupenky skupín 1 a 6 s La Scalou porovnávajú iba počtom; ceny skupiny 2
+sú v EUR priamo porovnateľné.
 
-**Záver:** dáta iných tímov sú v sklade (127 447 predajov leteniek, 17 538 predajov vstupeniek) a cez
+### F – Drill-across dvoch faktov skupiny 2: balík letenka + vstupenka
+
+Pohľad `v_ext_qf_balik_skupina2` spája `fact_external_flight_sale` a `fact_external_theatre_sale` cez degenerovanú
+dimenziu `bundle-<bundle_id>` (`booking_ref` = `order_ref`) a robí roll-up na mesto odletu (`GROUP BY ROLLUP`,
+mestá s aspoň 100 balíkmi; tabuľka je skrátená na 6 z 10 miest). Odpovedá na otázku, koľko z ceny výletu na operu tvorí let.
+
+```sql
+SELECT coalesce(l.city, 'SPOLU') AS odkial, count(*) AS balikov,
+       avg(f.price_per_pax_eur) AS letenka, avg(t.total_price_eur) AS vstupenka,
+       100 * sum(t.total_price_eur) / sum(f.price_per_pax_eur + t.total_price_eur) AS podiel_vstupenky
+FROM fact_external_flight_sale f
+JOIN fact_external_theatre_sale t ON t.team_key = 2 AND t.order_ref = f.booking_ref
+JOIN dim_location l ON l.location_key = f.origin_location_key
+WHERE f.team_key = 2
+GROUP BY ROLLUP (l.city);
+```
+
+| Odkiaľ | Balíkov | Ø letenka EUR | Ø vstupenka EUR | Ø balík EUR | Podiel vstupenky | Ø predstih (dni) |
+|---|---|---|---|---|---|---|
+| Frankfurt | 1 941 | 308,50 | 33,50 | 342,00 | 9,8 % | 15,0 |
+| Hamburg | 1 640 | 295,51 | 33,72 | 329,23 | 10,2 % | 14,1 |
+| Viedeň | 1 005 | 312,60 | 38,84 | 351,43 | 11,1 % | 12,5 |
+| Budapešť | 458 | 311,85 | 30,07 | 341,93 | 8,8 % | 14,7 |
+| Paríž | 432 | 246,40 | 47,99 | 294,39 | 16,3 % | 7,3 |
+| Barcelona | 100 | 52,85 | 31,18 | 84,03 | 37,1 % | 32,0 |
+| **spolu** | **8 410** | **291,25** | **35,36** | **326,61** | **10,8 %** | 14,4 |
+
+Vstupenka tvorí v priemere iba 10,8 % ceny výletu; o cene rozhoduje let. Výnimkou je Barcelona: 90 zo 100 predajov
+má nízkonákladový Vueling s dlhým predstihom (Ø 32 dní), takže vstupenka tvorí 37 %. Pre náš príbeh (Prima della
+Scala) to znamená, že pri lete z Viedne za ≈ 55 EUR (C) by vstupenka do opery bola najväčšou položkou, kým
+skupina 2 predáva let tradičnými dopravcami takmer za šesťnásobok (312,60 EUR).
+
+**Záver:** dáta všetkých troch tímov sú v sklade (135 857 predajov leteniek, 25 948 predajov vstupeniek) a cez
 konformné dimenzie dátumu, lokality a predstihu sa dajú spojiť s našimi martmi. Potvrdzujú, že december je
-hlavná sezóna, že posledný týždeň pred odletom je najdrahší a že decembrová špička cien do Milána je viazaná na
-Sant'Ambrogio, nie na všeobecný sviatočný dopyt. Obmedzenia: rôzne destinácie (Miláno vs. Londýn), simulované
-predaje iných tímov, chýbajúca mena skupiny 1 a kurz GBP.
+hlavná sezóna (skupiny 1 a 6), že posledný týždeň pred odletom je najdrahší (všetky tri tímy, pri skupine 2
+v rámci zdroja o 41 %) a že decembrová špička cien do Milána je viazaná na Sant'Ambrogio, nie na všeobecný
+sviatočný dopyt. Skupina 2 navyše ukazuje, že pri výlete na operu tvorí vstupenka len ≈ 11 % ceny. Obmedzenia:
+rôzne destinácie (Miláno, Londýn, Mníchov), simulované predaje iných tímov, iba 30 dní histórie skupiny 2,
+chýbajúca mena skupiny 1 a kurz GBP.

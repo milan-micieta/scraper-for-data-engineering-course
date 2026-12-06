@@ -30,6 +30,73 @@ skupina1,2027,3,FR,Ryanair,662,662,XXX,33.68,,97.7
 skupina1,2027,3,U2,easyJet,440,440,XXX,57.66,,98.1
 skupina1,2027,3,RK,Ryanair UK,76,76,XXX,21.00,,114.6
 skupina1,,,,spolu skupina1,31948,31948,XXX,43.27,,30.1
+skupina2,2026,11,,November 2026,4324,4324,EUR,333.24,333.24,7.1
+skupina2,2026,11,LH,Lufthansa,2681,2681,EUR,357.80,357.80,7.4
+skupina2,2026,11,OS,Austrian Airlines,667,667,EUR,344.41,344.41,7.0
+skupina2,2026,11,EW,Eurowings,257,257,EUR,277.10,277.10,7.0
+skupina2,2026,11,VL,Lufthansa City Airlines,248,248,EUR,266.32,266.32,6.4
+skupina2,2026,11,DE,Condor,135,135,EUR,203.69,203.69,6.3
+skupina2,2026,11,LX,Swiss International Air Lines,96,96,EUR,281.01,281.01,6.0
+skupina2,2026,11,SN,Brussels Airlines,59,59,EUR,259.74,259.74,6.1
+skupina2,2026,11,LO,LOT Polish Airlines,38,38,EUR,374.69,374.69,6.8
+skupina2,2026,11,AZ,ITA Airways,31,31,EUR,357.93,357.93,6.3
+skupina2,2026,11,EN,Air Dolomiti,24,24,EUR,292.01,292.01,6.8
+skupina2,2026,11,2L,Helvetic Airways,21,21,EUR,350.97,350.97,6.3
+skupina2,2026,11,U2,easyJet,18,18,EUR,69.61,69.61,6.6
+skupina2,2026,11,PC,Pegasus Airlines,11,11,EUR,68.00,68.00,12.9
+skupina2,2026,11,KM,KM Malta Airlines,8,8,EUR,58.25,58.25,4.0
+skupina2,2026,11,FR,Ryanair,7,7,EUR,73.29,73.29,8.1
+skupina2,2026,11,JU,Air Serbia,6,6,EUR,77.67,77.67,5.2
+skupina2,2026,11,VY,Vueling,5,5,EUR,76.40,76.40,10.4
+skupina2,2026,11,TU,Tunisair,4,4,EUR,61.50,61.50,3.3
+skupina2,2026,11,VF,Ajet,2,2,EUR,75.00,75.00,11.0
+skupina2,2026,11,BT,Air Baltic,2,2,EUR,285.37,285.37,4.0
+skupina2,2026,11,TK,Turkish Airlines,1,1,EUR,57.00,57.00,1.0
+skupina2,2026,11,V7,Volotea,1,1,EUR,59.00,59.00,2.0
+skupina2,2026,11,WK,Edelweiss Air,1,1,EUR,195.11,195.11,11.0
+skupina2,2026,11,DY,Norwegian Air Shuttle,1,1,EUR,77.00,77.00,5.0
+skupina2,2026,12,,December 2026,3870,3870,EUR,254.49,254.49,19.1
+skupina2,2026,12,LH,Lufthansa,2712,2712,EUR,288.84,288.84,18.1
+skupina2,2026,12,OS,Austrian Airlines,368,368,EUR,265.96,265.96,18.7
+skupina2,2026,12,EW,Eurowings,291,291,EUR,203.83,203.83,17.3
+skupina2,2026,12,DE,Condor,181,181,EUR,155.17,155.17,17.8
+skupina2,2026,12,VY,Vueling,84,84,EUR,51.45,51.45,32.1
+skupina2,2026,12,PC,Pegasus Airlines,60,60,EUR,58.62,58.62,30.2
+skupina2,2026,12,U2,easyJet,57,57,EUR,42.61,42.61,30.3
+skupina2,2026,12,VF,Ajet,24,24,EUR,63.42,63.42,35.5
+skupina2,2026,12,XQ,SunExpress,23,23,EUR,50.83,50.83,34.7
+skupina2,2026,12,KM,KM Malta Airlines,14,14,EUR,26.07,26.07,35.9
+skupina2,2026,12,FH,Freebird Airlines,13,13,EUR,46.46,46.46,33.2
+skupina2,2026,12,UX,Air Europa,12,12,EUR,66.75,66.75,20.7
+skupina2,2026,12,SK,SAS Scandinavian,8,8,EUR,43.25,43.25,29.5
+skupina2,2026,12,FR,Ryanair,8,8,EUR,50.50,50.50,33.6
+skupina2,2026,12,V7,Volotea,8,8,EUR,45.88,45.88,13.8
+skupina2,2026,12,BJ,Nouvelair,2,2,EUR,61.00,61.00,38.5
+skupina2,2026,12,ZQ,German Airways,1,1,EUR,53.00,53.00,14.0
+skupina2,2026,12,IB,Iberia,1,1,EUR,34.00,34.00,34.0
+skupina2,2026,12,JU,Air Serbia,1,1,EUR,73.00,73.00,51.0
+skupina2,2026,12,TU,Tunisair,1,1,EUR,75.00,75.00,1.0
+skupina2,2026,12,W6,Wizz Air,1,1,EUR,58.00,58.00,26.0
+skupina2,2027,1,,January 2027,216,216,EUR,109.31,109.31,38.1
+skupina2,2027,1,LH,Lufthansa,62,62,EUR,197.18,197.18,29.4
+skupina2,2027,1,U2,easyJet,57,57,EUR,41.61,41.61,43.9
+skupina2,2027,1,SK,SAS Scandinavian,14,14,EUR,54.14,54.14,38.6
+skupina2,2027,1,OS,Austrian Airlines,13,13,EUR,288.61,288.61,27.5
+skupina2,2027,1,FR,Ryanair,12,12,EUR,71.92,71.92,38.1
+skupina2,2027,1,VF,Ajet,12,12,EUR,52.08,52.08,55.7
+skupina2,2027,1,PC,Pegasus Airlines,11,11,EUR,62.36,62.36,49.0
+skupina2,2027,1,W4,Wizz Air Malta,7,7,EUR,64.86,64.86,41.4
+skupina2,2027,1,EI,Aer Lingus,6,6,EUR,41.83,41.83,46.5
+skupina2,2027,1,VY,Vueling,6,6,EUR,46.50,46.50,43.3
+skupina2,2027,1,DE,Condor,5,5,EUR,118.30,118.30,28.0
+skupina2,2027,1,RK,Ryanair UK,3,3,EUR,67.00,67.00,31.7
+skupina2,2027,1,EW,Eurowings,2,2,EUR,52.50,52.50,30.5
+skupina2,2027,1,W6,Wizz Air,2,2,EUR,73.00,73.00,34.0
+skupina2,2027,1,IB,Iberia,1,1,EUR,64.00,64.00,48.0
+skupina2,2027,1,JU,Air Serbia,1,1,EUR,82.00,82.00,32.0
+skupina2,2027,1,TO,Transavia France,1,1,EUR,80.00,80.00,38.0
+skupina2,2027,1,KM,KM Malta Airlines,1,1,EUR,77.00,77.00,31.0
+skupina2,,,,spolu skupina2,8410,8410,EUR,291.25,291.25,13.5
 skupina6,2026,10,,October 2026,10122,18615,EUR,172.19,172.19,7.4
 skupina6,2026,10,FR,Ryanair,5126,9537,EUR,120.94,120.94,8.0
 skupina6,2026,10,W6,Wizz Air,1279,2354,EUR,135.04,135.04,6.8
@@ -68,4 +135,4 @@ skupina6,2027,1,OS,Austrian Airlines,712,1286,EUR,188.36,188.36,59.3
 skupina6,2027,1,QS,Smartwings,158,297,EUR,103.92,103.92,40.6
 skupina6,2027,1,BY,TUI Airways,36,66,EUR,182.19,182.19,79.0
 skupina6,,,,spolu skupina6,95499,176425,EUR,106.97,106.97,29.4
-,,,,SPOLU,127447,208373,"EUR,XXX",,106.97,29.6
+,,,,SPOLU,135857,216783,"EUR,XXX",,121.89,28.6
