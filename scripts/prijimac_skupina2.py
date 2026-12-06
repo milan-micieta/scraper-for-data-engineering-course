@@ -39,8 +39,11 @@ if not PASSWORD:
 
 QUEUE = f"reader.{GROUP}"
 MQTT_CLIENT_ID = f"{GROUP}-consumer"
-FLIGHTS_FILE = Path(f"skupina2_letenky_{GROUP}.jsonl")
-THEATRE_FILE = Path(f"skupina2_vstupenky_{GROUP}.jsonl")
+# Landing zóna data lake-u: prijímač sem iba pridáva (append-only JSONL + kurzory);
+# do nemennej raw zóny ich presúva scripts/datalake.py ingest
+LANDING_DIR = Path(__file__).resolve().parent.parent / "datalake" / "landing" / "skupina2"
+FLIGHTS_FILE = LANDING_DIR / f"skupina2_letenky_{GROUP}.jsonl"
+THEATRE_FILE = LANDING_DIR / f"skupina2_vstupenky_{GROUP}.jsonl"
 
 
 def save(path: Path, payload: bytes) -> None:
@@ -119,6 +122,7 @@ def consume_mqtt() -> mqtt.Client:
 
 
 def main() -> None:
+    LANDING_DIR.mkdir(parents=True, exist_ok=True)
     mqtt_client = None
     try:
         mqtt_client = consume_mqtt()

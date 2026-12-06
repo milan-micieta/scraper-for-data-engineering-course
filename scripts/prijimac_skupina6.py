@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from pathlib import Path
 
@@ -22,16 +23,23 @@ SSE_URL = f"{BASE_URL}/api/v1/theatre/stream"
 
 TEAM = "team6"
 
+# Landing zóna data lake-u: prijímač sem iba pridáva (append-only JSONL + kurzory);
+# do nemennej raw zóny ich presúva scripts/datalake.py ingest
+LANDING_DIR = Path(__file__).resolve().parent.parent / "datalake" / "landing" / "skupina6"
+
 # Vystupne subory - rovnake nazvy ako pri Kafka/RabbitMQ
-REST_FILE = Path(f"{TEAM}_flight_sales.jsonl")
-SSE_FILE = Path(f"{TEAM}_theatre_sales.jsonl")
+REST_FILE = LANDING_DIR / f"{TEAM}_flight_sales.jsonl"
+SSE_FILE = LANDING_DIR / f"{TEAM}_theatre_sales.jsonl"
 
 # Kurzory - ukladaju sa az po uspesnom zapise
-REST_CURSOR_FILE = Path(f"{TEAM}_rest.cursor")
-SSE_CURSOR_FILE = Path(f"{TEAM}_sse.cursor")
+REST_CURSOR_FILE = LANDING_DIR / f"{TEAM}_rest.cursor"
+SSE_CURSOR_FILE = LANDING_DIR / f"{TEAM}_sse.cursor"
 
 POLL_SECONDS = 15 * 60
 TIMEOUT = (10, 90)
+
+# SSE kurzor sa uklada najviac raz za tento interval (menej zamkov na Windows)
+CURSOR_SAVE_SECONDS = 5
 
 
 # ---------- pomocne ----------
@@ -43,10 +51,18 @@ def read_cursor(path: Path) -> int:
         return 0
 
 
-def write_cursor(path: Path, value: int) -> None:
+def write_cursor(path: Path, value: int, retries: int = 5) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(str(value), encoding="utf-8")
-    tmp.replace(path)  # atomicky
+    for attempt in range(retries):
+        try:
+            tmp.replace(path)  # atomicky
+            return
+        except PermissionError:
+            # Windows: subor kratko drzi antivirus / indexer / OneDrive
+            if attempt == retries - 1:
+                raise
+            time.sleep(0.2 * (attempt + 1))
 
 
 def load_event_ids(path: Path) -> set[str]:
@@ -106,6 +122,9 @@ def collect_rest(session: requests.Session, seen_ids: set[str]) -> None:
 
 def collect_sse(session: requests.Session, seen_ids: set[str]) -> None:
     last_id = read_cursor(SSE_CURSOR_FILE)
+    saved_id = last_id
+    last_save = time.monotonic()
+
     while True:
         try:
             with session.get(
@@ -138,7 +157,10 @@ def collect_sse(session: requests.Session, seen_ids: set[str]) -> None:
 
                             if seq is not None:
                                 last_id = int(seq)
-                                write_cursor(SSE_CURSOR_FILE, last_id)
+                                if time.monotonic() - last_save >= CURSOR_SAVE_SECONDS:
+                                    write_cursor(SSE_CURSOR_FILE, last_id)
+                                    saved_id = last_id
+                                    last_save = time.monotonic()
                         data_lines = []
                         continue
 
@@ -147,16 +169,24 @@ def collect_sse(session: requests.Session, seen_ids: set[str]) -> None:
                     if line.startswith("data:"):
                         data_lines.append(line[5:].lstrip())
 
-        except (requests.RequestException, ValueError) as exc:
+        except (requests.RequestException, ValueError, OSError) as exc:
             print(f"SSE vypadok: {exc}; reconnect o 10 s", flush=True)
             time.sleep(10)
+        finally:
+            # dopis posledny kurzor pri odpojeni
+            if last_id != saved_id:
+                try:
+                    write_cursor(SSE_CURSOR_FILE, last_id)
+                    saved_id = last_id
+                    last_save = time.monotonic()
+                except OSError:
+                    pass  # skusi sa znova pri dalsom ulozeni
 
 
 # ---------- main ----------
 
 def main() -> None:
-    import threading
-
+    LANDING_DIR.mkdir(parents=True, exist_ok=True)
     session = requests.Session()
     session.headers["Accept"] = "application/json"
 
@@ -175,7 +205,7 @@ def main() -> None:
         try:
             collect_rest(session, rest_seen)
             time.sleep(POLL_SECONDS)
-        except (requests.RequestException, KeyError, TypeError, ValueError) as exc:
+        except (requests.RequestException, KeyError, TypeError, ValueError, OSError) as exc:
             print(f"REST vypadok: {exc}; retry o 30 s", flush=True)
             time.sleep(30)
 

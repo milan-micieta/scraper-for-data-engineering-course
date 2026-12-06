@@ -15,6 +15,10 @@ from confluent_kafka import Consumer, KafkaException
 import pika
 
 
+# Landing zóna data lake-u: prijímač sem iba pridáva (append-only JSONL + kurzory);
+# do nemennej raw zóny ich presúva scripts/datalake.py ingest
+LANDING_DIR = Path(__file__).resolve().parent.parent / "datalake" / "landing" / "skupina1"
+
 # ==== NASTAVENIA PRIAMO V SÚBORE ====
 TEAM = "team9"
 KAFKA_PASSWORD = "51c3cd63bb9cce640a00ab93f975ef6d"
@@ -138,7 +142,7 @@ def main() -> int:
         default=TEAM,
         help="team name (default: hodnota konštanty TEAM v súbore)",
     )
-    parser.add_argument("--output-dir", default=".", help="directory for JSONL files")
+    parser.add_argument("--output-dir", default=str(LANDING_DIR), help="directory for JSONL files (default: datalake/landing/skupina1)")
     args = parser.parse_args()
 
     if not KAFKA_PASSWORD or not RABBIT_PASSWORD:

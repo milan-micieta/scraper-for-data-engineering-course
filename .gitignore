@@ -50,3 +50,16 @@ __pycache__/
 scripts/flight_prices.sql
 sql_optimalizacia/01_data.sql
 
+
+# Data lake: dáta (landing, raw, quarantine) sú mimo Gitu (veľké, dáta iných tímov);
+# v Gite je iba metadátová časť _catalog (katalóg, sha256 part-súborov, ingest log = lineage)
+datalake/*
+!datalake/_catalog/
+datalake/_catalog/state/
+datalake/_catalog/*.tmp
+
+# Export tabuľky lascala z produkčnej DB (685 MB)
+scripts/lascala.csv
+
+# Dočasné zámky MS Office
+~$*
