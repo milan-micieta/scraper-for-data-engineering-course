@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T16:25:50Z",
+  "generated_at": "2026-12-06T17:40:21Z",
   "lake_root": "datalake/",
   "zones": {
     "landing": "zápis prijímačov a exportov; append-only, meniteľné (kurzory), nevaliduje sa",
@@ -2221,6 +2221,987 @@
           "run_id": "20261206T162304Z",
           "min_event_time": "2026-12-05T00:20:00Z",
           "max_event_time": "2026-12-05T13:20:00Z"
+        }
+      ]
+    },
+    "skupina2/flight_sales": {
+      "source_team": "skupina 2 (Čajko, Dziak, Kontúr)",
+      "channel": "MQTT topic di/SKUPINA2/flights (QoS 1, clean_session=False) + stream di.SKUPINA2.history (30 dní)",
+      "receiver": "scripts/prijimac_skupina2.py",
+      "owner": "T9 (Mičieta) – prijímač a ingest",
+      "description": "Predané letenky skupiny 2 do Mníchova, plochý JSON v1, ceny v EUR, párované cez bundle_id",
+      "format": "jsonl",
+      "mode": "append",
+      "time_field": "sold_at",
+      "retention": "raw sa nemaže (do konca projektu + archív); karanténa 90 dní po vyriešení; landing sa smie rotovať až po zastavení prijímača. Stream histórie drží 30 dní – staršie dáta existujú IBA v tomto lake-u.",
+      "downstream": "staging.team2_raw -> staging.team2_flight_sale -> dwh.fact_external_flight_sale",
+      "raw_format": "jsonl (riadky bajtovo zhodné s landing)",
+      "partitioning": "dt=YYYY-MM-DD (UTC, sold_at)",
+      "dedup_key": "event_id",
+      "landing": [
+        {
+          "file": "landing/skupina2/skupina2_letenky.jsonl",
+          "bytes": 3205383,
+          "ingested_offset": 3205383,
+          "ingested_lines": 8410
+        }
+      ],
+      "rows": 8410,
+      "partitions": 31,
+      "files": 31,
+      "bytes": 3205383,
+      "min_event_time": "2026-11-06T06:15:00Z",
+      "max_event_time": "2026-12-06T17:00:00Z",
+      "ingest_runs": [
+        "20261206T172020Z"
+      ],
+      "last_ingest": "2026-12-06T17:20:21Z",
+      "totals_from_log": {
+        "records": 8410,
+        "new": 8410,
+        "duplicates": 0,
+        "invalid": 0
+      },
+      "quarantine": {},
+      "facets": {
+        "schema_version": {
+          "1": 8410
+        },
+        "source": {
+          "eSky.sk": 6311,
+          "Austrian.com": 1558,
+          "Aviasales (Travelpayouts API)": 541
+        },
+        "airline": {
+          "Lufthansa": 5405,
+          "Austrian": 626,
+          "Eurowings": 532,
+          "Condor": 321,
+          "Austrian Airlines, Lufthansa": 246,
+          "Lufthansa City Airlines": 149,
+          "Austrian Airlines": 134,
+          "easyJet": 132,
+          "Lufthansa City Airlines, Lufthansa": 99,
+          "Vueling": 95,
+          "Swiss International Air Lines, Lufthansa": 83,
+          "Pegasus Airlines": 82
+        }
+      },
+      "schema": {
+        "to": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "MUC"
+        },
+        "from": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "BUD"
+        },
+        "stops": {
+          "types": {
+            "integer": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "0"
+        },
+        "source": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "eSky.sk"
+        },
+        "airline": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "Lufthansa"
+        },
+        "arrival": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "2026-11-20T14:45+01:00"
+        },
+        "sold_at": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "2026-11-06T07:15:00+01:00"
+        },
+        "currency": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "EUR"
+        },
+        "event_id": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "flight-8700"
+        },
+        "bundle_id": {
+          "types": {
+            "integer": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "8700"
+        },
+        "price_eur": {
+          "types": {
+            "number": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "329.03"
+        },
+        "ticket_id": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "4f6bfd9b4861f2010a40f000"
+        },
+        "flight_number": {
+          "types": {
+            "string": 6311,
+            "null": 2099
+          },
+          "present": 8410,
+          "nulls": 2099,
+          "example": "LH 1677"
+        },
+        "schema_version": {
+          "types": {
+            "integer": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "1"
+        },
+        "departure_local": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "2026-11-20T13:30"
+        }
+      },
+      "parts": [
+        {
+          "partition": "dt=2026-11-06",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-06/part-20261206T172020Z.jsonl",
+          "rows": 342,
+          "bytes": 129907,
+          "sha256": "912629ff6793ae23b8493e44c45212b01aa663273ebe048979bc1fc45d80d699",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-06T06:15:00Z",
+          "max_event_time": "2026-11-06T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-07",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-07/part-20261206T172020Z.jsonl",
+          "rows": 441,
+          "bytes": 167639,
+          "sha256": "a03041192d05ae0cbc3a680ea2f1c1bd18717ca1474a77755b93d9e4b7c0b674",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-07T05:00:00Z",
+          "max_event_time": "2026-11-07T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-08",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-08/part-20261206T172020Z.jsonl",
+          "rows": 417,
+          "bytes": 158398,
+          "sha256": "90c106fe8118d2acac66438e3408f4b9853f533968dfb516b2d9624896258629",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-08T05:00:00Z",
+          "max_event_time": "2026-11-08T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-09",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-09/part-20261206T172020Z.jsonl",
+          "rows": 428,
+          "bytes": 163475,
+          "sha256": "44fb01e17cb01aa4e91e8e4a4fd868228f956f748beae199ac5b8e7a4241a6ba",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-09T05:00:00Z",
+          "max_event_time": "2026-11-09T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-10",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-10/part-20261206T172020Z.jsonl",
+          "rows": 420,
+          "bytes": 160287,
+          "sha256": "05888c05f16de8922f5e59b8c32a63108a6c47d1fc31325d2b442e2e28a7302a",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-10T05:00:00Z",
+          "max_event_time": "2026-11-10T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-11",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-11/part-20261206T172020Z.jsonl",
+          "rows": 458,
+          "bytes": 174998,
+          "sha256": "9feacd52bd66400df1f24e45e02c89340f900c87c9cf0437b0d54d098fd93bf8",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-11T05:00:06Z",
+          "max_event_time": "2026-11-11T17:00:06Z"
+        },
+        {
+          "partition": "dt=2026-11-12",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-12/part-20261206T172020Z.jsonl",
+          "rows": 384,
+          "bytes": 146765,
+          "sha256": "6cacc6f5df3b35501b72e5a42b09e2d76daeffdf10634cf8c9ebc5a0dca4c66f",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-12T05:00:00Z",
+          "max_event_time": "2026-11-12T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-13",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-13/part-20261206T172020Z.jsonl",
+          "rows": 313,
+          "bytes": 119346,
+          "sha256": "d9b09791491a644f5297611ab3172c6094634ba702eaf97afb20c8db82e1598a",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-13T05:00:00Z",
+          "max_event_time": "2026-11-13T17:00:03Z"
+        },
+        {
+          "partition": "dt=2026-11-14",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-14/part-20261206T172020Z.jsonl",
+          "rows": 207,
+          "bytes": 78922,
+          "sha256": "cb4376ea002ce2d23eb82cb77733be94635d71ad717f1a938c1149c6a795c4b1",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-14T05:00:00Z",
+          "max_event_time": "2026-11-14T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-15",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-15/part-20261206T172020Z.jsonl",
+          "rows": 279,
+          "bytes": 106537,
+          "sha256": "eee7ab85ef0e66959f1ef3d516a4a9753405a586fc8cfda9d397173815ccd6f6",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-15T05:00:00Z",
+          "max_event_time": "2026-11-15T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-16",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-16/part-20261206T172020Z.jsonl",
+          "rows": 332,
+          "bytes": 126925,
+          "sha256": "f0c44ed5cd4b80f4e203cc98e54f7be2ac488c9655f71a9e0e09ffcc3af5a861",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-16T05:00:00Z",
+          "max_event_time": "2026-11-16T17:00:01Z"
+        },
+        {
+          "partition": "dt=2026-11-17",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-17/part-20261206T172020Z.jsonl",
+          "rows": 335,
+          "bytes": 128031,
+          "sha256": "b951154e646db72b2a2c0259061e6e9d9ecbd17b87ac898e50efb87c1da583a0",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-17T05:00:00Z",
+          "max_event_time": "2026-11-17T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-18",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-18/part-20261206T172020Z.jsonl",
+          "rows": 231,
+          "bytes": 87991,
+          "sha256": "5267255649cfbe359432d8944db8fe9072b64dcf3f61b8382953c410309652ba",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-18T05:00:00Z",
+          "max_event_time": "2026-11-18T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-19",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-19/part-20261206T172020Z.jsonl",
+          "rows": 238,
+          "bytes": 90629,
+          "sha256": "131e0846a7aa28f47226d9b2fab9a6acc7f49cacc83cabc9848836a3cc3f5d00",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-19T05:00:04Z",
+          "max_event_time": "2026-11-19T17:00:05Z"
+        },
+        {
+          "partition": "dt=2026-11-20",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-20/part-20261206T172020Z.jsonl",
+          "rows": 223,
+          "bytes": 84943,
+          "sha256": "41c7f69e492774556e87fce62053f8a7ec10fd19669c71be09be7fb24d43a82b",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-20T05:00:00Z",
+          "max_event_time": "2026-11-20T17:00:01Z"
+        },
+        {
+          "partition": "dt=2026-11-21",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-21/part-20261206T172020Z.jsonl",
+          "rows": 265,
+          "bytes": 100903,
+          "sha256": "aaeb05c567827cd3990fb2145ceb8ea35d6839342c8a27c911a568cfed952ec0",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-21T05:00:02Z",
+          "max_event_time": "2026-11-21T17:00:03Z"
+        },
+        {
+          "partition": "dt=2026-11-22",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-22/part-20261206T172020Z.jsonl",
+          "rows": 237,
+          "bytes": 90267,
+          "sha256": "8dcf4a72e3286ad84c7ca2ab7f99fcc71d9d9abc2e19069568da4cf05325eb67",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-22T05:15:00Z",
+          "max_event_time": "2026-11-22T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-23",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-23/part-20261206T172020Z.jsonl",
+          "rows": 161,
+          "bytes": 61302,
+          "sha256": "fda57afa94191b69de57be634d5a16d8abb80946185c6c4c074d4ad19fb7dd8c",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-23T05:00:00Z",
+          "max_event_time": "2026-11-23T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-24",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-24/part-20261206T172020Z.jsonl",
+          "rows": 207,
+          "bytes": 78865,
+          "sha256": "170e1f13d49be818b17a8669718adb7d8b652423cad074d678c1f42359dca880",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-24T05:00:00Z",
+          "max_event_time": "2026-11-24T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-25",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-25/part-20261206T172020Z.jsonl",
+          "rows": 159,
+          "bytes": 60536,
+          "sha256": "9b40e9e49105914286cc5ef893b24c33b21b2d862dec9d90cbc7114d1520b0bb",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-25T05:00:00Z",
+          "max_event_time": "2026-11-25T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-26",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-26/part-20261206T172020Z.jsonl",
+          "rows": 211,
+          "bytes": 80358,
+          "sha256": "789e49cd5962523b1940b35a745e024b195f02c67ea05a6f7235d0e8e0defedb",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-26T05:00:00Z",
+          "max_event_time": "2026-11-26T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-27",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-27/part-20261206T172020Z.jsonl",
+          "rows": 213,
+          "bytes": 81037,
+          "sha256": "d1c7b7cfd0812b108b700a53a445913748525df580a2a843892ba3c36f33f3a7",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-27T05:00:00Z",
+          "max_event_time": "2026-11-27T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-28",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-28/part-20261206T172020Z.jsonl",
+          "rows": 241,
+          "bytes": 91653,
+          "sha256": "d9ed76cf78e0871687a235738bb5c576e1dc2f4dbc1ccf7f784a08075971f2c5",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-28T05:00:00Z",
+          "max_event_time": "2026-11-28T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-29",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-29/part-20261206T172020Z.jsonl",
+          "rows": 207,
+          "bytes": 78803,
+          "sha256": "a706debb4e3884dfd4bbe53428d3d2ee83dc35366e23730f8bda7f1737b95a8e",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-29T05:00:00Z",
+          "max_event_time": "2026-11-29T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-30",
+          "file": "raw/skupina2/flight_sales/dt=2026-11-30/part-20261206T172020Z.jsonl",
+          "rows": 199,
+          "bytes": 75703,
+          "sha256": "ef87146271ae18a1ea062f26d13fb3cb56060172f277cbc1e253aa103d9c8f83",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-30T05:00:00Z",
+          "max_event_time": "2026-11-30T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-12-01",
+          "file": "raw/skupina2/flight_sales/dt=2026-12-01/part-20261206T172020Z.jsonl",
+          "rows": 216,
+          "bytes": 82324,
+          "sha256": "f6edf02147d0c171bc083aec24a25d286572ed34ae594bd6428ed97c78aa0b7c",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-01T05:00:00Z",
+          "max_event_time": "2026-12-01T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-12-02",
+          "file": "raw/skupina2/flight_sales/dt=2026-12-02/part-20261206T172020Z.jsonl",
+          "rows": 204,
+          "bytes": 77838,
+          "sha256": "31e646907adb88c04f6293e29223c0082822aca0bbf93c98dcc3ffdf4c8c1815",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-02T05:00:00Z",
+          "max_event_time": "2026-12-02T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-12-03",
+          "file": "raw/skupina2/flight_sales/dt=2026-12-03/part-20261206T172020Z.jsonl",
+          "rows": 192,
+          "bytes": 73244,
+          "sha256": "b14f4c5b2becd804a5cebc4ce2d7060ddd3805cb4ccd30d1492cf8af648da10f",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-03T05:00:00Z",
+          "max_event_time": "2026-12-03T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-12-04",
+          "file": "raw/skupina2/flight_sales/dt=2026-12-04/part-20261206T172020Z.jsonl",
+          "rows": 209,
+          "bytes": 79672,
+          "sha256": "103a48128769697588b501c2f7001affd6f29d9dcb13fc83baf6b1f2c67ad0ce",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-04T05:00:01Z",
+          "max_event_time": "2026-12-04T17:00:01Z"
+        },
+        {
+          "partition": "dt=2026-12-05",
+          "file": "raw/skupina2/flight_sales/dt=2026-12-05/part-20261206T172020Z.jsonl",
+          "rows": 214,
+          "bytes": 81566,
+          "sha256": "6b107fa2db9238492cbeaf2725d54c84f515719738d351c6600f48f66699fc57",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-05T05:00:00Z",
+          "max_event_time": "2026-12-05T17:00:01Z"
+        },
+        {
+          "partition": "dt=2026-12-06",
+          "file": "raw/skupina2/flight_sales/dt=2026-12-06/part-20261206T172020Z.jsonl",
+          "rows": 227,
+          "bytes": 86519,
+          "sha256": "52b722d94c9824322c742cd3b2854b57814c3612754e7aa1af53ceb02de6feb5",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-06T05:00:00Z",
+          "max_event_time": "2026-12-06T17:00:00Z"
+        }
+      ]
+    },
+    "skupina2/theatre_sales": {
+      "source_team": "skupina 2 (Čajko, Dziak, Kontúr)",
+      "channel": "RabbitMQ fronta reader.<skupina> na di.SKUPINA2.theatre + stream di.SKUPINA2.history (30 dní)",
+      "receiver": "scripts/prijimac_skupina2.py",
+      "owner": "T9 (Mičieta) – prijímač a ingest",
+      "description": "Predané vstupenky Bayerische Staatsoper skupiny 2, plochý JSON v1, ceny v EUR",
+      "format": "jsonl",
+      "mode": "append",
+      "time_field": "sold_at",
+      "retention": "raw sa nemaže (do konca projektu + archív); karanténa 90 dní po vyriešení; landing sa smie rotovať až po zastavení prijímača. Stream histórie drží 30 dní – staršie dáta existujú IBA v tomto lake-u.",
+      "downstream": "staging.team2_raw -> staging.team2_theatre_sale -> dwh.fact_external_theatre_sale",
+      "raw_format": "jsonl (riadky bajtovo zhodné s landing)",
+      "partitioning": "dt=YYYY-MM-DD (UTC, sold_at)",
+      "dedup_key": "event_id",
+      "landing": [
+        {
+          "file": "landing/skupina2/skupina2_vstupenky.jsonl",
+          "bytes": 2695966,
+          "ingested_offset": 2695966,
+          "ingested_lines": 8410
+        }
+      ],
+      "rows": 8410,
+      "partitions": 31,
+      "files": 31,
+      "bytes": 2695966,
+      "min_event_time": "2026-11-06T06:15:00Z",
+      "max_event_time": "2026-12-06T17:00:00Z",
+      "ingest_runs": [
+        "20261206T172020Z"
+      ],
+      "last_ingest": "2026-12-06T17:20:22Z",
+      "totals_from_log": {
+        "records": 8410,
+        "new": 8410,
+        "duplicates": 0,
+        "invalid": 0
+      },
+      "quarantine": {},
+      "facets": {
+        "schema_version": {
+          "1": 8410
+        },
+        "type": {
+          "Oper": 5223,
+          "Konzert": 1138,
+          "Extra": 737,
+          "Ballett": 662,
+          "Einführungsmatinee": 400,
+          "Kind&Co": 243,
+          "Liederabend": 7
+        },
+        "category": {
+          "8": 4147,
+          "1": 1701,
+          "2": 919,
+          "3": 645,
+          "7": 450,
+          "4": 352,
+          "5": 132,
+          "6": 64
+        }
+      },
+      "schema": {
+        "type": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "Einführungsmatinee"
+        },
+        "title": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "Einführungsmatinee CARPATHIA"
+        },
+        "venue": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "Nationaltheater"
+        },
+        "perf_id": {
+          "types": {
+            "integer": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "16144"
+        },
+        "seat_no": {
+          "types": {
+            "integer": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "55"
+        },
+        "sold_at": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "2026-11-06T07:15:00+01:00"
+        },
+        "category": {
+          "types": {
+            "integer": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "1"
+        },
+        "currency": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "EUR"
+        },
+        "event_id": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "theatre-8700"
+        },
+        "bundle_id": {
+          "types": {
+            "integer": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "8700"
+        },
+        "price_eur": {
+          "types": {
+            "number": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "23.0"
+        },
+        "starts_at": {
+          "types": {
+            "string": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "2026-11-22T11:00+01:00"
+        },
+        "schema_version": {
+          "types": {
+            "integer": 8410
+          },
+          "present": 8410,
+          "nulls": 0,
+          "example": "1"
+        }
+      },
+      "parts": [
+        {
+          "partition": "dt=2026-11-06",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-06/part-20261206T172020Z.jsonl",
+          "rows": 342,
+          "bytes": 108270,
+          "sha256": "e166cbaf8936369bba981a9e5440c1344c09954a223f6a34c91960da57030a28",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-06T06:15:00Z",
+          "max_event_time": "2026-11-06T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-07",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-07/part-20261206T172020Z.jsonl",
+          "rows": 441,
+          "bytes": 139385,
+          "sha256": "2668cc7d0b8273a7a08d6fd1abcb22385354c9144b7e4b023f80d7b3013b8500",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-07T05:00:00Z",
+          "max_event_time": "2026-11-07T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-08",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-08/part-20261206T172020Z.jsonl",
+          "rows": 417,
+          "bytes": 132570,
+          "sha256": "e7d9f1f51601efa49b03fd1d5984cb905837029cec04838ea14fe77298511757",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-08T05:00:00Z",
+          "max_event_time": "2026-11-08T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-09",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-09/part-20261206T172020Z.jsonl",
+          "rows": 428,
+          "bytes": 137501,
+          "sha256": "0fe4df66b428d3f1c65232efa1c23f4ed574cb77ca82e941b381a2d8e3386f76",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-09T05:00:00Z",
+          "max_event_time": "2026-11-09T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-10",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-10/part-20261206T172020Z.jsonl",
+          "rows": 420,
+          "bytes": 134820,
+          "sha256": "06bbcdc847e6af4db27360cb8f4a80d7b8a4cc04559336e2a13fe84e74b91445",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-10T05:00:00Z",
+          "max_event_time": "2026-11-10T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-11",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-11/part-20261206T172020Z.jsonl",
+          "rows": 458,
+          "bytes": 146386,
+          "sha256": "ea5cf9376f070d949abb947018a454b1f24625c18e07a707117ea85f7c67ca82",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-11T05:00:06Z",
+          "max_event_time": "2026-11-11T17:00:06Z"
+        },
+        {
+          "partition": "dt=2026-11-12",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-12/part-20261206T172020Z.jsonl",
+          "rows": 384,
+          "bytes": 124496,
+          "sha256": "292a2bfafb17e6b0e24349f8fb43f300ca193cef5473a0b84e9c7a2cbbba56c8",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-12T05:00:00Z",
+          "max_event_time": "2026-11-12T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-13",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-13/part-20261206T172020Z.jsonl",
+          "rows": 313,
+          "bytes": 101208,
+          "sha256": "8f84ca0da5ff00dcdacc861d3163f90e12782d39690352e35723046ff0841d35",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-13T05:00:00Z",
+          "max_event_time": "2026-11-13T17:00:03Z"
+        },
+        {
+          "partition": "dt=2026-11-14",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-14/part-20261206T172020Z.jsonl",
+          "rows": 207,
+          "bytes": 66609,
+          "sha256": "ea10177923490e589ca78347dbf8364878131728164c53b028044c03eef1f8fa",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-14T05:00:00Z",
+          "max_event_time": "2026-11-14T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-15",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-15/part-20261206T172020Z.jsonl",
+          "rows": 279,
+          "bytes": 89200,
+          "sha256": "6c5cb7103593c0824c7348e93546fe2528a0950e0666800ec346f6197ea4b8db",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-15T05:00:00Z",
+          "max_event_time": "2026-11-15T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-16",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-16/part-20261206T172020Z.jsonl",
+          "rows": 332,
+          "bytes": 105823,
+          "sha256": "55218636c5fd25b56e61b6df6d2cb71af087d66a922e49955dd659b89fab5fcc",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-16T05:00:00Z",
+          "max_event_time": "2026-11-16T17:00:01Z"
+        },
+        {
+          "partition": "dt=2026-11-17",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-17/part-20261206T172020Z.jsonl",
+          "rows": 335,
+          "bytes": 107098,
+          "sha256": "1297c25babd531fd7d22233859ecfb30a825d9d02c798968b006b093760a75dc",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-17T05:00:00Z",
+          "max_event_time": "2026-11-17T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-18",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-18/part-20261206T172020Z.jsonl",
+          "rows": 231,
+          "bytes": 73829,
+          "sha256": "cecc18ba73e02e46ad5e2308db7ff9eb00af991197d42a8079ae1bacdd719f3e",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-18T05:00:00Z",
+          "max_event_time": "2026-11-18T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-19",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-19/part-20261206T172020Z.jsonl",
+          "rows": 238,
+          "bytes": 75912,
+          "sha256": "5278c821c13c5a050f79997ea8a617d3c1a253fa63a867427b3dbc8615aa8929",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-19T05:00:04Z",
+          "max_event_time": "2026-11-19T17:00:05Z"
+        },
+        {
+          "partition": "dt=2026-11-20",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-20/part-20261206T172020Z.jsonl",
+          "rows": 223,
+          "bytes": 71960,
+          "sha256": "f3bca4367553db24c760ff4f5728c3dd7cfcf9300b6fff79d97ea702f54b49b6",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-20T05:00:00Z",
+          "max_event_time": "2026-11-20T17:00:01Z"
+        },
+        {
+          "partition": "dt=2026-11-21",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-21/part-20261206T172020Z.jsonl",
+          "rows": 265,
+          "bytes": 85180,
+          "sha256": "2a45a27aacccba9b4ade5ecc087d9289a7b8a2f41c2d92eeb4544fa8e7d2696c",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-21T05:00:02Z",
+          "max_event_time": "2026-11-21T17:00:03Z"
+        },
+        {
+          "partition": "dt=2026-11-22",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-22/part-20261206T172020Z.jsonl",
+          "rows": 237,
+          "bytes": 75758,
+          "sha256": "39f1720c1e36636992190fe3ffd60820dee3e44b5c6b44f37c4f6c3fb92ac37d",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-22T05:15:00Z",
+          "max_event_time": "2026-11-22T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-23",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-23/part-20261206T172020Z.jsonl",
+          "rows": 161,
+          "bytes": 51224,
+          "sha256": "4dd3ff4bebd86adcd297ec77840e93dcffd6707ecfafd99d7088e2a70bfe2101",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-23T05:00:00Z",
+          "max_event_time": "2026-11-23T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-24",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-24/part-20261206T172020Z.jsonl",
+          "rows": 207,
+          "bytes": 66687,
+          "sha256": "479cf7b5e31285b4e81460cc0d19bd681226f0d9fa4e3d97e2978880e90ec939",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-24T05:00:00Z",
+          "max_event_time": "2026-11-24T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-25",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-25/part-20261206T172020Z.jsonl",
+          "rows": 159,
+          "bytes": 51108,
+          "sha256": "9e4342bfb61089c6c6c9f550e75fdc9c17c44c66ec3a6a8f469f526c45e86e28",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-25T05:00:00Z",
+          "max_event_time": "2026-11-25T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-26",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-26/part-20261206T172020Z.jsonl",
+          "rows": 211,
+          "bytes": 67520,
+          "sha256": "f28590e0175537569177eb82b92ba8540d89c8d1a0fd43a852e19fb22777e332",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-26T05:00:00Z",
+          "max_event_time": "2026-11-26T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-27",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-27/part-20261206T172020Z.jsonl",
+          "rows": 213,
+          "bytes": 69142,
+          "sha256": "84ca4fee58e5632e5d0077aa520e8d96633d77b616c293ad00d34e3cf0c2ba29",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-27T05:00:00Z",
+          "max_event_time": "2026-11-27T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-28",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-28/part-20261206T172020Z.jsonl",
+          "rows": 241,
+          "bytes": 77753,
+          "sha256": "86e5ed86fe1559851724601256eddf8db5b5795500e0ed54f11c3f7f0e43f773",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-28T05:00:00Z",
+          "max_event_time": "2026-11-28T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-29",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-29/part-20261206T172020Z.jsonl",
+          "rows": 207,
+          "bytes": 66811,
+          "sha256": "e204bb48da54456ed7fae884c5e23d97bb0ad2daace0aa2e80425736337294d9",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-29T05:00:00Z",
+          "max_event_time": "2026-11-29T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-11-30",
+          "file": "raw/skupina2/theatre_sales/dt=2026-11-30/part-20261206T172020Z.jsonl",
+          "rows": 199,
+          "bytes": 63801,
+          "sha256": "b6906e31b4bc4642234e93c2a2ad3e4baf9fccb195325db6d13fa2518be603f5",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-11-30T05:00:00Z",
+          "max_event_time": "2026-11-30T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-12-01",
+          "file": "raw/skupina2/theatre_sales/dt=2026-12-01/part-20261206T172020Z.jsonl",
+          "rows": 216,
+          "bytes": 69235,
+          "sha256": "42a2ab50d8f9ab48f996207e9b48e6237ea25568afc6a65b6d27c418f7558305",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-01T05:00:00Z",
+          "max_event_time": "2026-12-01T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-12-02",
+          "file": "raw/skupina2/theatre_sales/dt=2026-12-02/part-20261206T172020Z.jsonl",
+          "rows": 204,
+          "bytes": 66259,
+          "sha256": "063d6ec4686e9a22065ab5260c4d631d580a1e4034216c1ac5644c2dc24b9691",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-02T05:00:00Z",
+          "max_event_time": "2026-12-02T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-12-03",
+          "file": "raw/skupina2/theatre_sales/dt=2026-12-03/part-20261206T172020Z.jsonl",
+          "rows": 192,
+          "bytes": 61926,
+          "sha256": "f05a93896b9ed60c0a18c95d04ba9077015be65b17e600490c556d7ec8445794",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-03T05:00:00Z",
+          "max_event_time": "2026-12-03T17:00:00Z"
+        },
+        {
+          "partition": "dt=2026-12-04",
+          "file": "raw/skupina2/theatre_sales/dt=2026-12-04/part-20261206T172020Z.jsonl",
+          "rows": 209,
+          "bytes": 67322,
+          "sha256": "889672aacc2b32fe7679157bc648548faaf862c8cb3ac234c8c5cada3bee23d3",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-04T05:00:01Z",
+          "max_event_time": "2026-12-04T17:00:01Z"
+        },
+        {
+          "partition": "dt=2026-12-05",
+          "file": "raw/skupina2/theatre_sales/dt=2026-12-05/part-20261206T172020Z.jsonl",
+          "rows": 214,
+          "bytes": 68908,
+          "sha256": "f15ab104ed8208b2ecdd40e61d79f21966f7ba5b4938ce8a7e97c5ac38aa3e78",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-05T05:00:00Z",
+          "max_event_time": "2026-12-05T17:00:01Z"
+        },
+        {
+          "partition": "dt=2026-12-06",
+          "file": "raw/skupina2/theatre_sales/dt=2026-12-06/part-20261206T172020Z.jsonl",
+          "rows": 227,
+          "bytes": 72265,
+          "sha256": "8f0782fe78bd0a224d12b7248ed526c8164c2e88d8f66ad038af72d0aac64a9b",
+          "run_id": "20261206T172020Z",
+          "min_event_time": "2026-12-06T05:00:00Z",
+          "max_event_time": "2026-12-06T17:00:00Z"
         }
       ]
     },

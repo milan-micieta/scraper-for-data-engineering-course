@@ -97,5 +97,45 @@ class DataLakeTest(unittest.TestCase):
         self.assertEqual(dl.sql_tuple("1, 'O''Hare, US', null, 48.00"), ["1", "O'Hare, US", None, "48.00"])
 
 
+# príklady správ z návodu skupiny 2 (Pripojenie_k_datam_skupina_Cajko_Dziak_Kontur.pdf)
+T2_FLIGHT = {"schema_version": 1, "event_id": "flight-123", "bundle_id": 123,
+             "sold_at": "2026-10-09T08:00:12+02:00", "ticket_id": "0e8b40e6462a7b5c930c9cee",
+             "source": "eSky.sk", "from": "VIE", "to": "MUC", "departure_local": "2026-10-10T09:25",
+             "arrival": "2026-10-10T10:25+02:00", "airline": "Austrian", "flight_number": "OS 183",
+             "stops": 0, "price_eur": 320.61, "currency": "EUR"}
+T2_THEATRE = {"schema_version": 1, "event_id": "theatre-123", "bundle_id": 123,
+              "sold_at": "2026-10-09T08:00:12+02:00", "perf_id": 16113, "title": "1. Kammerkonzert",
+              "venue": "Allerheiligen Hofkirche", "type": "Konzert", "starts_at": "2026-10-10T19:00+02:00",
+              "category": 2, "seat_no": 14, "price_eur": 21.0, "currency": "EUR"}
+
+
+class Team2ValidatorTest(unittest.TestCase):
+    def test_flight_example_is_valid(self):
+        key, ts = dl.v_team2_flight(dict(T2_FLIGHT))
+        self.assertEqual(key, "flight-123")
+        self.assertEqual(ts.isoformat(), "2026-10-09T08:00:12+02:00")
+
+    def test_theatre_example_is_valid(self):
+        key, _ = dl.v_team2_theatre(dict(T2_THEATRE))
+        self.assertEqual(key, "theatre-123")
+
+    def test_unknown_fields_are_ignored(self):
+        dl.v_team2_flight(dict(T2_FLIGHT, new_field="x"))   # návod: nové polia môžu pribudnúť
+
+    def test_invalid_records_are_rejected(self):
+        bad = [dict(T2_FLIGHT, event_id="theatre-1"), dict(T2_FLIGHT, price_eur=-1),
+               dict(T2_FLIGHT, **{"from": "Vienna"}), dict(T2_FLIGHT, currency="HUF"),
+               dict(T2_FLIGHT, schema_version=9)]
+        for d in bad:
+            with self.assertRaises(dl.Invalid, msg=d):
+                dl.v_team2_flight(d)
+        with self.assertRaises(dl.Invalid):
+            dl.v_team2_theatre(dict(T2_THEATRE, starts_at="zajtra"))
+
+    def test_datasets_are_registered(self):
+        for name in ("skupina2/flight_sales", "skupina2/theatre_sales"):
+            self.assertEqual(dl.DATASETS[name]["receiver"], "scripts/prijimac_skupina2.py")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -147,6 +147,32 @@ def v_team1_theatre(d: dict):
     return check_uuid(d["event_id"]), parse_ts(d["sold_at"], "sold_at")
 
 
+def _team2_common(d: dict, prefix: str):
+    require(d, "event_id", "bundle_id", "sold_at", "price_eur")
+    version(d, {1})
+    if not str(d["event_id"]).startswith(prefix):
+        raise Invalid(f"event_id {d['event_id']!r} is not {prefix}*")
+    num(d["price_eur"], "price_eur")
+    if d.get("currency", "EUR") != "EUR":   # návod: ceny v EUR
+        raise Invalid(f"unexpected currency {d.get('currency')!r}")
+    return str(d["event_id"]), parse_ts(d["sold_at"], "sold_at")
+
+
+def v_team2_flight(d: dict):
+    require(d, "from", "to", "departure_local")
+    for f in ("from", "to"):
+        if not IATA.match(str(d.get(f) or "")):
+            raise Invalid(f"bad IATA {f}={d.get(f)!r}")
+    parse_ts(d["departure_local"], "departure_local")   # miestny čas bez zóny
+    return _team2_common(d, "flight-")
+
+
+def v_team2_theatre(d: dict):
+    require(d, "perf_id", "starts_at")
+    parse_ts(d["starts_at"], "starts_at")
+    return _team2_common(d, "theatre-")
+
+
 def v_lascala(d: dict):
     require(d, "id", "event_id", "title", "scraped_at", "starts_at")
     if not str(d["id"]).isdigit():
@@ -227,6 +253,30 @@ DATASETS: dict[str, dict] = {
         "validate": v_team1_theatre, "facets": ["schema_version"],
         "retention": RETENTION_NONE + ". Potvrdené správy fronta zmaže – dáta existujú IBA v tomto lake-u.",
         "downstream": "staging.team1_raw -> staging.team1_theatre_sale -> dwh.fact_external_theatre_sale",
+    },
+    "skupina2/flight_sales": {
+        "source_team": "skupina 2 (Čajko, Dziak, Kontúr)",
+        "channel": "MQTT topic di/SKUPINA2/flights (QoS 1, clean_session=False) + stream di.SKUPINA2.history (30 dní)",
+        "receiver": "scripts/prijimac_skupina2.py",
+        "owner": "T9 (Mičieta) – prijímač a ingest",
+        "description": "Predané letenky skupiny 2 do Mníchova, plochý JSON v1, ceny v EUR, párované cez bundle_id",
+        "landing": ["landing/skupina2/skupina2_letenky.jsonl"],
+        "format": "jsonl", "mode": "append", "time_field": "sold_at",
+        "validate": v_team2_flight, "facets": ["schema_version", "source", "airline"],
+        "retention": RETENTION_NONE + ". Stream histórie drží 30 dní – staršie dáta existujú IBA v tomto lake-u.",
+        "downstream": "staging.team2_raw -> staging.team2_flight_sale -> dwh.fact_external_flight_sale",
+    },
+    "skupina2/theatre_sales": {
+        "source_team": "skupina 2 (Čajko, Dziak, Kontúr)",
+        "channel": "RabbitMQ fronta reader.<skupina> na di.SKUPINA2.theatre + stream di.SKUPINA2.history (30 dní)",
+        "receiver": "scripts/prijimac_skupina2.py",
+        "owner": "T9 (Mičieta) – prijímač a ingest",
+        "description": "Predané vstupenky Bayerische Staatsoper skupiny 2, plochý JSON v1, ceny v EUR",
+        "landing": ["landing/skupina2/skupina2_vstupenky.jsonl"],
+        "format": "jsonl", "mode": "append", "time_field": "sold_at",
+        "validate": v_team2_theatre, "facets": ["schema_version", "type", "category"],
+        "retention": RETENTION_NONE + ". Stream histórie drží 30 dní – staršie dáta existujú IBA v tomto lake-u.",
+        "downstream": "staging.team2_raw -> staging.team2_theatre_sale -> dwh.fact_external_theatre_sale",
     },
     "lascala/snapshots": {
         "source_team": "T9 (vlastný scraper)",

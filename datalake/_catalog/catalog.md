@@ -1,6 +1,6 @@
 # Katalóg data lake-u T9
 
-Generované `scripts/datalake.py catalog` 2026-12-06T16:25:50Z. Strojová verzia: `catalog.json` (obsahuje aj sha256 každého part-súboru).
+Generované `scripts/datalake.py catalog` 2026-12-06T17:40:21Z. Strojová verzia: `catalog.json` (obsahuje aj sha256 každého part-súboru).
 
 | Dataset | Zdroj | Riadkov | Partícií | Súborov | MB | Udalosti od – do (UTC) | Karanténa | Duplicity pri ingeste |
 |---|---|---:|---:|---:|---:|---|---:|---:|
@@ -8,6 +8,8 @@ Generované `scripts/datalake.py catalog` 2026-12-06T16:25:50Z. Strojová verzia
 | `skupina6/theatre_events` | skupina 6 (Faber, Dvorský, Mihalo) | 17 163 | 54 | 54 | 13.5 | 2026-10-10 – 2026-12-05 | 0 | 17 163 |
 | `skupina1/flight_sales` | skupina 1 | 31 948 | 9 | 9 | 11.6 | 2026-11-27 – 2026-12-05 | 0 | 0 |
 | `skupina1/theatre_sales` | skupina 1 | 544 | 8 | 8 | 0.1 | 2026-11-28 – 2026-12-05 | 0 | 0 |
+| `skupina2/flight_sales` | skupina 2 (Čajko, Dziak, Kontúr) | 8 410 | 31 | 31 | 3.2 | 2026-11-06 – 2026-12-06 | 0 | 0 |
+| `skupina2/theatre_sales` | skupina 2 (Čajko, Dziak, Kontúr) | 8 410 | 31 | 31 | 2.7 | 2026-11-06 – 2026-12-06 | 0 | 0 |
 | `lascala/snapshots` | T9 (vlastný scraper) | 134 882 | 22 | 22 | 685.8 | 2026-10-13 – 2026-11-03 | 1 | 0 |
 | `flights/flight_prices` | T9 (vlastný scraper) | 351 913 | 37 | 37 | 129.5 | 2026-10-06 – 2026-11-11 | 0 | 0 |
 | `ecb/rates` | ECB (externý referenčný zdroj) | 47 | 3 | 3 | 0.0 | 2026-09-25 – 2026-11-30 | 0 | 0 |
@@ -174,6 +176,70 @@ Predané vstupenky skupiny 1, plochý JSON v1 bez meny a miesta konania
 | `performance` | string 544 | 544 | 0 | Purpose |
 | `performance_id` | string 544 | 544 | 0 | 392567ALBPLSVHVGBMKTLLSVHTNRSJPRL |
 | `schema_version` | integer 544 | 544 | 0 | 1 |
+
+## `skupina2/flight_sales`
+
+Predané letenky skupiny 2 do Mníchova, plochý JSON v1, ceny v EUR, párované cez bundle_id
+
+- **Kanál:** MQTT topic di/SKUPINA2/flights (QoS 1, clean_session=False) + stream di.SKUPINA2.history (30 dní)
+- **Prijímač / pôvod:** `scripts/prijimac_skupina2.py`
+- **Vlastník:** T9 (Mičieta) – prijímač a ingest
+- **Formát raw:** jsonl (riadky bajtovo zhodné s landing)
+- **Particionovanie:** `dt=YYYY-MM-DD (UTC, sold_at)`, kľúč deduplikácie `event_id`
+- **Landing:** `landing/skupina2/skupina2_letenky.jsonl` (8 410 riadkov spracovaných)
+- **Retencia:** raw sa nemaže (do konca projektu + archív); karanténa 90 dní po vyriešení; landing sa smie rotovať až po zastavení prijímača. Stream histórie drží 30 dní – staršie dáta existujú IBA v tomto lake-u.
+- **Downstream:** staging.team2_raw -> staging.team2_flight_sale -> dwh.fact_external_flight_sale
+- **Ingest behy:** 20261206T172020Z; posledný 2026-12-06T17:20:21Z
+- **Rozdelenie hodnôt:** `schema_version`: 1 8 410; `source`: eSky.sk 6 311, Austrian.com 1 558, Aviasales (Travelpayouts API) 541; `airline`: Lufthansa 5 405, Austrian 626, Eurowings 532, Condor 321, Austrian Airlines, Lufthansa 246, Lufthansa City Airlines 149, Austrian Airlines 134, easyJet 132, Lufthansa City Airlines, Lufthansa 99, Vueling 95, Swiss International Air Lines, Lufthansa 83, Pegasus Airlines 82
+
+| Pole | Typy (počet) | Prítomné | NULL | Príklad |
+|---|---|---:|---:|---|
+| `to` | string 8 410 | 8 410 | 0 | MUC |
+| `from` | string 8 410 | 8 410 | 0 | BUD |
+| `stops` | integer 8 410 | 8 410 | 0 | 0 |
+| `source` | string 8 410 | 8 410 | 0 | eSky.sk |
+| `airline` | string 8 410 | 8 410 | 0 | Lufthansa |
+| `arrival` | string 8 410 | 8 410 | 0 | 2026-11-20T14:45+01:00 |
+| `sold_at` | string 8 410 | 8 410 | 0 | 2026-11-06T07:15:00+01:00 |
+| `currency` | string 8 410 | 8 410 | 0 | EUR |
+| `event_id` | string 8 410 | 8 410 | 0 | flight-8700 |
+| `bundle_id` | integer 8 410 | 8 410 | 0 | 8700 |
+| `price_eur` | number 8 410 | 8 410 | 0 | 329.03 |
+| `ticket_id` | string 8 410 | 8 410 | 0 | 4f6bfd9b4861f2010a40f000 |
+| `flight_number` | string 6 311, null 2 099 | 8 410 | 2 099 | LH 1677 |
+| `schema_version` | integer 8 410 | 8 410 | 0 | 1 |
+| `departure_local` | string 8 410 | 8 410 | 0 | 2026-11-20T13:30 |
+
+## `skupina2/theatre_sales`
+
+Predané vstupenky Bayerische Staatsoper skupiny 2, plochý JSON v1, ceny v EUR
+
+- **Kanál:** RabbitMQ fronta reader.<skupina> na di.SKUPINA2.theatre + stream di.SKUPINA2.history (30 dní)
+- **Prijímač / pôvod:** `scripts/prijimac_skupina2.py`
+- **Vlastník:** T9 (Mičieta) – prijímač a ingest
+- **Formát raw:** jsonl (riadky bajtovo zhodné s landing)
+- **Particionovanie:** `dt=YYYY-MM-DD (UTC, sold_at)`, kľúč deduplikácie `event_id`
+- **Landing:** `landing/skupina2/skupina2_vstupenky.jsonl` (8 410 riadkov spracovaných)
+- **Retencia:** raw sa nemaže (do konca projektu + archív); karanténa 90 dní po vyriešení; landing sa smie rotovať až po zastavení prijímača. Stream histórie drží 30 dní – staršie dáta existujú IBA v tomto lake-u.
+- **Downstream:** staging.team2_raw -> staging.team2_theatre_sale -> dwh.fact_external_theatre_sale
+- **Ingest behy:** 20261206T172020Z; posledný 2026-12-06T17:20:22Z
+- **Rozdelenie hodnôt:** `schema_version`: 1 8 410; `type`: Oper 5 223, Konzert 1 138, Extra 737, Ballett 662, Einführungsmatinee 400, Kind&Co 243, Liederabend 7; `category`: 8 4 147, 1 1 701, 2 919, 3 645, 7 450, 4 352, 5 132, 6 64
+
+| Pole | Typy (počet) | Prítomné | NULL | Príklad |
+|---|---|---:|---:|---|
+| `type` | string 8 410 | 8 410 | 0 | Einführungsmatinee |
+| `title` | string 8 410 | 8 410 | 0 | Einführungsmatinee CARPATHIA |
+| `venue` | string 8 410 | 8 410 | 0 | Nationaltheater |
+| `perf_id` | integer 8 410 | 8 410 | 0 | 16144 |
+| `seat_no` | integer 8 410 | 8 410 | 0 | 55 |
+| `sold_at` | string 8 410 | 8 410 | 0 | 2026-11-06T07:15:00+01:00 |
+| `category` | integer 8 410 | 8 410 | 0 | 1 |
+| `currency` | string 8 410 | 8 410 | 0 | EUR |
+| `event_id` | string 8 410 | 8 410 | 0 | theatre-8700 |
+| `bundle_id` | integer 8 410 | 8 410 | 0 | 8700 |
+| `price_eur` | number 8 410 | 8 410 | 0 | 23.0 |
+| `starts_at` | string 8 410 | 8 410 | 0 | 2026-11-22T11:00+01:00 |
+| `schema_version` | integer 8 410 | 8 410 | 0 | 1 |
 
 ## `lascala/snapshots`
 
