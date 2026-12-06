@@ -1,0 +1,59 @@
+SET
+SET
+=== S1: fyzické poradie faktu (pg_stats.correlation) ===
+       attname       | n_distinct  | correlation 
+---------------------+-------------+-------------
+ scrape_date_key     |          37 |       1.000
+ scraped_at          | -0.28633782 |       1.000
+ source_key          |           2 |       0.711
+ departure_date_key  |          96 |       0.512
+ origin_location_key |           3 |       0.318
+ lead_time_key       |          61 |       0.031
+(6 rows)
+
+=== S2: stránky faktu so zhodou pre odlety 5.-9. 12. ===
+ stranok | riadkov | dni_zberu | stranok_spolu 
+---------+---------+-----------+---------------
+    3714 |   26516 |        37 |          4723
+(1 row)
+
+=== S3: simulácia BRIN na departure_date_key (rozsahy po 128 stránok) ===
+ rozsahov | rozsahov_zhoda | priem_rozpatie_dni 
+----------+----------------+--------------------
+       37 |             37 |               61.1
+(1 row)
+
+=== S4: P3 bez bitmapového/indexového prístupu (odhad ceny alternatívy) ===
+SET
+SET
+                                                         QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=14196.00..16220.82 rows=26511 width=206)
+   Sort Key: d.full_date, (round(avg(f.price_eur), 2))
+   Presorted Key: d.full_date
+   ->  GroupAggregate  (cost=14193.70..15187.86 rows=26511 width=206)
+         Group Key: d.full_date, o.airport_code, s.source_name, l.bucket_order, l.lead_bucket
+         ->  Sort  (cost=14193.70..14259.98 rows=26511 width=139)
+               Sort Key: d.full_date, o.airport_code, s.source_name, l.bucket_order, l.lead_bucket
+               ->  Hash Join  (cost=57.95..10341.90 rows=26511 width=139)
+                     Hash Cond: (f.lead_time_key = l.lead_time_key)
+                     ->  Hash Join  (cost=45.93..10259.55 rows=26511 width=133)
+                           Hash Cond: (f.source_key = s.source_key)
+                           ->  Hash Join  (cost=29.18..10172.23 rows=26511 width=17)
+                                 Hash Cond: (f.origin_location_key = o.location_key)
+                                 ->  Hash Join  (cost=23.43..10095.11 rows=26511 width=15)
+                                       Hash Cond: (f.departure_date_key = d.date_key)
+                                       ->  Seq Scan on fact_flight_snapshot f  (cost=0.00..10001.69 rows=26511 width=15)
+                                             Filter: ((departure_date_key >= 20261205) AND (departure_date_key <= 20261209))
+                                       ->  Hash  (cost=14.30..14.30 rows=730 width=8)
+                                             ->  Seq Scan on dim_date d  (cost=0.00..14.30 rows=730 width=8)
+                                 ->  Hash  (cost=3.67..3.67 rows=167 width=6)
+                                       ->  Seq Scan on dim_location o  (cost=0.00..3.67 rows=167 width=6)
+                           ->  Hash  (cost=13.00..13.00 rows=300 width=120)
+                                 ->  Seq Scan on dim_source s  (cost=0.00..13.00 rows=300 width=120)
+                     ->  Hash  (cost=7.01..7.01 rows=401 width=10)
+                           ->  Seq Scan on dim_lead_time l  (cost=0.00..7.01 rows=401 width=10)
+(25 rows)
+
+RESET
+RESET

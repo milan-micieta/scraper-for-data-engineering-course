@@ -1,0 +1,182 @@
+SET
+SET
+ANALYZE
+=== P1: bez indexov na cudzích kľúčoch faktu (selekcia cez dim_date) ===
+BEGIN
+DROP INDEX
+                                                                                 QUERY PLAN                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=9591.25..9597.28 rows=2410 width=218) (actual time=80.279..80.285 rows=56 loops=1)
+   Sort Key: d.full_date, (round(avg(f.price_eur), 2))
+   Sort Method: quicksort  Memory: 29kB
+   Buffers: shared hit=4815
+   ->  HashAggregate  (cost=9419.72..9455.87 rows=2410 width=218) (actual time=80.176..80.214 rows=56 loops=1)
+         Group Key: d.full_date, o.airport_code, s.source_name, l.bucket_order, l.lead_bucket
+         Batches: 1  Memory Usage: 145kB
+         Buffers: shared hit=4812
+         ->  Nested Loop  (cost=9.08..9371.52 rows=2410 width=151) (actual time=0.150..69.926 rows=26516 loops=1)
+               Buffers: shared hit=4812
+               ->  Nested Loop  (cost=8.93..9301.14 rows=2410 width=145) (actual time=0.117..61.063 rows=26516 loops=1)
+                     Buffers: shared hit=4736
+                     ->  Nested Loop  (cost=8.77..9240.52 rows=2410 width=29) (actual time=0.096..53.487 rows=26516 loops=1)
+                           Buffers: shared hit=4732
+                           ->  Hash Join  (cost=8.61..9179.88 rows=2410 width=15) (actual time=0.085..45.887 rows=26516 loops=1)
+                                 Hash Cond: (f.departure_date_key = d.date_key)
+                                 Buffers: shared hit=4726
+                                 ->  Seq Scan on fact_flight_snapshot f  (cost=0.00..8242.13 rows=351913 width=15) (actual time=0.010..19.597 rows=351913 loops=1)
+                                       Buffers: shared hit=4723
+                                 ->  Hash  (cost=8.55..8.55 rows=5 width=8) (actual time=0.027..0.028 rows=5 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                       Buffers: shared hit=3
+                                       ->  Index Scan using dim_date_full_date_key on dim_date d  (cost=0.28..8.55 rows=5 width=8) (actual time=0.019..0.021 rows=5 loops=1)
+                                             Index Cond: ((full_date >= '2026-12-05'::date) AND (full_date <= '2026-12-09'::date))
+                                             Buffers: shared hit=3
+                           ->  Memoize  (cost=0.15..0.17 rows=1 width=18) (actual time=0.000..0.000 rows=1 loops=26516)
+                                 Cache Key: f.origin_location_key
+                                 Cache Mode: logical
+                                 Hits: 26513  Misses: 3  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                 Buffers: shared hit=6
+                                 ->  Index Scan using dim_location_pkey on dim_location o  (cost=0.14..0.16 rows=1 width=18) (actual time=0.003..0.003 rows=1 loops=3)
+                                       Index Cond: (location_key = f.origin_location_key)
+                                       Buffers: shared hit=6
+                     ->  Memoize  (cost=0.16..0.18 rows=1 width=120) (actual time=0.000..0.000 rows=1 loops=26516)
+                           Cache Key: f.source_key
+                           Cache Mode: logical
+                           Hits: 26514  Misses: 2  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                           Buffers: shared hit=4
+                           ->  Index Scan using dim_source_pkey on dim_source s  (cost=0.15..0.17 rows=1 width=120) (actual time=0.011..0.011 rows=1 loops=2)
+                                 Index Cond: (source_key = f.source_key)
+                                 Buffers: shared hit=4
+               ->  Memoize  (cost=0.16..0.18 rows=1 width=10) (actual time=0.000..0.000 rows=1 loops=26516)
+                     Cache Key: f.lead_time_key
+                     Cache Mode: logical
+                     Hits: 26478  Misses: 38  Evictions: 0  Overflows: 0  Memory Usage: 5kB
+                     Buffers: shared hit=76
+                     ->  Index Scan using dim_lead_time_pkey on dim_lead_time l  (cost=0.15..0.17 rows=1 width=10) (actual time=0.003..0.003 rows=1 loops=38)
+                           Index Cond: (lead_time_key = f.lead_time_key)
+                           Buffers: shared hit=76
+ Planning:
+   Buffers: shared hit=334
+ Planning Time: 3.608 ms
+ Execution Time: 80.689 ms
+(53 rows)
+
+ROLLBACK
+=== P2: s indexmi na cudzích kľúčoch (selekcia cez dim_date) ===
+                                                                                 QUERY PLAN                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=9591.25..9597.28 rows=2410 width=218) (actual time=75.853..75.860 rows=56 loops=1)
+   Sort Key: d.full_date, (round(avg(f.price_eur), 2))
+   Sort Method: quicksort  Memory: 29kB
+   Buffers: shared hit=4812
+   ->  HashAggregate  (cost=9419.72..9455.87 rows=2410 width=218) (actual time=75.768..75.806 rows=56 loops=1)
+         Group Key: d.full_date, o.airport_code, s.source_name, l.bucket_order, l.lead_bucket
+         Batches: 1  Memory Usage: 145kB
+         Buffers: shared hit=4812
+         ->  Nested Loop  (cost=9.08..9371.52 rows=2410 width=151) (actual time=0.088..66.190 rows=26516 loops=1)
+               Buffers: shared hit=4812
+               ->  Nested Loop  (cost=8.93..9301.14 rows=2410 width=145) (actual time=0.081..58.339 rows=26516 loops=1)
+                     Buffers: shared hit=4736
+                     ->  Nested Loop  (cost=8.77..9240.52 rows=2410 width=29) (actual time=0.071..51.064 rows=26516 loops=1)
+                           Buffers: shared hit=4732
+                           ->  Hash Join  (cost=8.61..9179.88 rows=2410 width=15) (actual time=0.060..43.790 rows=26516 loops=1)
+                                 Hash Cond: (f.departure_date_key = d.date_key)
+                                 Buffers: shared hit=4726
+                                 ->  Seq Scan on fact_flight_snapshot f  (cost=0.00..8242.13 rows=351913 width=15) (actual time=0.005..18.495 rows=351913 loops=1)
+                                       Buffers: shared hit=4723
+                                 ->  Hash  (cost=8.55..8.55 rows=5 width=8) (actual time=0.023..0.023 rows=5 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                       Buffers: shared hit=3
+                                       ->  Index Scan using dim_date_full_date_key on dim_date d  (cost=0.28..8.55 rows=5 width=8) (actual time=0.014..0.016 rows=5 loops=1)
+                                             Index Cond: ((full_date >= '2026-12-05'::date) AND (full_date <= '2026-12-09'::date))
+                                             Buffers: shared hit=3
+                           ->  Memoize  (cost=0.15..0.17 rows=1 width=18) (actual time=0.000..0.000 rows=1 loops=26516)
+                                 Cache Key: f.origin_location_key
+                                 Cache Mode: logical
+                                 Hits: 26513  Misses: 3  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                 Buffers: shared hit=6
+                                 ->  Index Scan using dim_location_pkey on dim_location o  (cost=0.14..0.16 rows=1 width=18) (actual time=0.003..0.003 rows=1 loops=3)
+                                       Index Cond: (location_key = f.origin_location_key)
+                                       Buffers: shared hit=6
+                     ->  Memoize  (cost=0.16..0.18 rows=1 width=120) (actual time=0.000..0.000 rows=1 loops=26516)
+                           Cache Key: f.source_key
+                           Cache Mode: logical
+                           Hits: 26514  Misses: 2  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                           Buffers: shared hit=4
+                           ->  Index Scan using dim_source_pkey on dim_source s  (cost=0.15..0.17 rows=1 width=120) (actual time=0.006..0.006 rows=1 loops=2)
+                                 Index Cond: (source_key = f.source_key)
+                                 Buffers: shared hit=4
+               ->  Memoize  (cost=0.16..0.18 rows=1 width=10) (actual time=0.000..0.000 rows=1 loops=26516)
+                     Cache Key: f.lead_time_key
+                     Cache Mode: logical
+                     Hits: 26478  Misses: 38  Evictions: 0  Overflows: 0  Memory Usage: 5kB
+                     Buffers: shared hit=76
+                     ->  Index Scan using dim_lead_time_pkey on dim_lead_time l  (cost=0.15..0.17 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=38)
+                           Index Cond: (lead_time_key = f.lead_time_key)
+                           Buffers: shared hit=76
+ Planning:
+   Buffers: shared hit=60
+ Planning Time: 0.997 ms
+ Execution Time: 76.084 ms
+(53 rows)
+
+=== P3: s indexmi + skorá selekcia priamo na kľúči faktu ===
+                                                                                     QUERY PLAN                                                                                     
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=9781.74..11806.56 rows=26511 width=218) (actual time=47.088..49.340 rows=56 loops=1)
+   Sort Key: d.full_date, (round(avg(f.price_eur), 2))
+   Presorted Key: d.full_date
+   Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+   Buffers: shared hit=3756
+   ->  GroupAggregate  (cost=9779.43..10773.60 rows=26511 width=218) (actual time=42.281..49.273 rows=56 loops=1)
+         Group Key: d.full_date, o.airport_code, s.source_name, l.bucket_order, l.lead_bucket
+         Buffers: shared hit=3756
+         ->  Sort  (cost=9779.43..9845.71 rows=26511 width=151) (actual time=42.222..43.578 rows=26516 loops=1)
+               Sort Key: d.full_date, o.airport_code, s.source_name, l.bucket_order, l.lead_bucket
+               Sort Method: quicksort  Memory: 2424kB
+               Buffers: shared hit=3756
+               ->  Hash Join  (cost=433.38..5836.63 rows=26511 width=151) (actual time=11.866..30.902 rows=26516 loops=1)
+                     Hash Cond: (f.lead_time_key = l.lead_time_key)
+                     Buffers: shared hit=3750
+                     ->  Hash Join  (cost=421.36..5754.28 rows=26511 width=145) (actual time=11.771..27.396 rows=26516 loops=1)
+                           Hash Cond: (f.source_key = s.source_key)
+                           Buffers: shared hit=3747
+                           ->  Hash Join  (cost=404.61..5666.96 rows=26511 width=29) (actual time=11.758..24.360 rows=26516 loops=1)
+                                 Hash Cond: (f.origin_location_key = o.location_key)
+                                 Buffers: shared hit=3746
+                                 ->  Hash Join  (cost=391.46..5582.12 rows=26511 width=15) (actual time=11.740..21.186 rows=26516 loops=1)
+                                       Hash Cond: (f.departure_date_key = d.date_key)
+                                       Buffers: shared hit=3745
+                                       ->  Bitmap Heap Scan on fact_flight_snapshot f  (cost=368.04..5488.70 rows=26511 width=15) (actual time=11.600..16.245 rows=26516 loops=1)
+                                             Recheck Cond: ((departure_date_key >= 20261205) AND (departure_date_key <= 20261209))
+                                             Heap Blocks: exact=3714
+                                             Buffers: shared hit=3738
+                                             ->  Bitmap Index Scan on ix_ffs_departure_date  (cost=0.00..361.41 rows=26511 width=0) (actual time=11.046..11.047 rows=26516 loops=1)
+                                                   Index Cond: ((departure_date_key >= 20261205) AND (departure_date_key <= 20261209))
+                                                   Buffers: shared hit=24
+                                       ->  Hash  (cost=14.30..14.30 rows=730 width=8) (actual time=0.127..0.129 rows=730 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 37kB
+                                             Buffers: shared hit=7
+                                             ->  Seq Scan on dim_date d  (cost=0.00..14.30 rows=730 width=8) (actual time=0.005..0.055 rows=730 loops=1)
+                                                   Buffers: shared hit=7
+                                 ->  Hash  (cost=11.40..11.40 rows=140 width=18) (actual time=0.008..0.009 rows=5 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                       Buffers: shared hit=1
+                                       ->  Seq Scan on dim_location o  (cost=0.00..11.40 rows=140 width=18) (actual time=0.001..0.002 rows=5 loops=1)
+                                             Buffers: shared hit=1
+                           ->  Hash  (cost=13.00..13.00 rows=300 width=120) (actual time=0.006..0.007 rows=2 loops=1)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 Buffers: shared hit=1
+                                 ->  Seq Scan on dim_source s  (cost=0.00..13.00 rows=300 width=120) (actual time=0.002..0.002 rows=2 loops=1)
+                                       Buffers: shared hit=1
+                     ->  Hash  (cost=7.01..7.01 rows=401 width=10) (actual time=0.085..0.085 rows=401 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 25kB
+                           Buffers: shared hit=3
+                           ->  Seq Scan on dim_lead_time l  (cost=0.00..7.01 rows=401 width=10) (actual time=0.008..0.037 rows=401 loops=1)
+                                 Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=8
+ Planning Time: 0.531 ms
+ Execution Time: 49.683 ms
+(55 rows)
+
