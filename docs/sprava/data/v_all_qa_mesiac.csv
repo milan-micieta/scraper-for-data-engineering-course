@@ -1,0 +1,29 @@
+team_code,destinacia,mena,year,month,uroven,avg_price_eur,avg_price_orig,zaznamov
+skupina1,Londýn,XXX,2026,11,November,,75.74,612
+skupina1,Londýn,XXX,2026,12,December,,49.11,19010
+skupina1,Londýn,XXX,2026,,spolu rok 2026,,49.94,19622
+skupina1,Londýn,XXX,2027,1,January,,32.92,8744
+skupina1,Londýn,XXX,2027,2,February,,27.17,2404
+skupina1,Londýn,XXX,2027,3,March,,41.82,1178
+skupina1,Londýn,XXX,2027,,spolu rok 2027,,32.65,12326
+skupina1,Londýn,XXX,,,spolu skupina1,,43.27,31948
+skupina2,Mníchov,EUR,2026,11,November,333.24,333.24,4324
+skupina2,Mníchov,EUR,2026,12,December,254.49,254.49,3870
+skupina2,Mníchov,EUR,2026,,spolu rok 2026,296.05,296.05,8194
+skupina2,Mníchov,EUR,2027,1,January,109.31,109.31,216
+skupina2,Mníchov,EUR,2027,,spolu rok 2027,109.31,109.31,216
+skupina2,Mníchov,EUR,,,spolu skupina2,291.25,291.25,8410
+skupina6,Londýn,EUR,2026,10,October,172.19,172.19,10122
+skupina6,Londýn,EUR,2026,11,November,103.47,103.47,34521
+skupina6,Londýn,EUR,2026,12,December,94.00,94.00,38560
+skupina6,Londýn,EUR,2026,,spolu rok 2026,107.44,107.44,83203
+skupina6,Londýn,EUR,2027,1,January,103.80,103.80,12296
+skupina6,Londýn,EUR,2027,,spolu rok 2027,103.80,103.80,12296
+skupina6,Londýn,EUR,,,spolu skupina6,106.97,106.97,95499
+team9,Miláno,EUR,2026,10,October,75.78,75.78,1413
+team9,Miláno,EUR,2026,11,November,41.93,41.93,4700
+team9,Miláno,EUR,2026,12,December,51.27,51.27,3779
+team9,Miláno,EUR,2026,,spolu rok 2026,50.33,50.33,9892
+team9,Miláno,EUR,2027,1,January,105.07,105.07,304
+team9,Miláno,EUR,2027,,spolu rok 2027,105.07,105.07,304
+team9,Miláno,EUR,,,spolu team9,51.96,51.96,10196

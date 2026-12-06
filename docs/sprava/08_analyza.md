@@ -1,12 +1,13 @@
 # 8. Analýza: drill-down / roll-up a storytelling
 
-Dotazy sú pohľady v [`dwh/flights/10_analyza.sql`](../../dwh/flights/10_analyza.sql),
+Dotazy sú pohľady v [`dwh/flights/10_analyza.sql`](../../dwh/flights/10_analyza.sql) a zjednotené medzitímové
+pohľady `v_all_flights_daily` / `v_all_qa..v_all_qe` v [`dwh/external/10_analyza.sql`](../../dwh/external/10_analyza.sql),
 výsledky sú exportované do `data/*.csv` ([`tools/export_analyza.sh`](tools/export_analyza.sh)) a grafy generuje
-[`tools/grafy.py`](tools/grafy.py) do `img/`. Čísla v 8.1 – 8.7 sú z reálneho zberu leteniek 6. 10. – 11. 11. 2026
-(351 913 snapshotov, ceny prepočítané na EUR). Časť 8.8 analyzuje mart La Scala
+[`tools/grafy.py`](tools/grafy.py) do `img/`. Čísla v 8.1 – 8.7 spájajú náš zber leteniek 6. 10. – 11. 11. 2026
+(351 913 snapshotov, EUR) s predajmi leteniek ostatných tímov (skupina 6 Londýn EUR, skupina 2 Mníchov EUR,
+skupina 1 Londýn bez meny `XXX` oddelene). Časť 8.8 analyzuje mart La Scala
 ([`dwh/lascala/10_analyza.sql`](../../dwh/lascala/10_analyza.sql), zber 13. 10. – 3. 11. 2026) a cez konformnú
-`dim_date` ho spája s letenkami. Časť 8.9 analyzuje predaje iných tímov
-([`dwh/external/10_analyza.sql`](../../dwh/external/10_analyza.sql)) a porovnáva ich s naším martom leteniek.
+`dim_date` ho spája s letenkami. Časť 8.9 dopĺňa detailnú analýzu cudzích tímov vrátane divadla a balíkov skupiny 2.
 
 ## 8.1 Príbeh, postup a základný pohľad `v_daily`
 
@@ -15,14 +16,14 @@ výsledky sú exportované do `data/*.csv` ([`tools/export_analyza.sh`](tools/ex
 
 Postup a operácie OLAP (hierarchie dimenzií sú v 7.1):
 
-| Krok | Pohľad | Operácia | Pohyb v hierarchii |
+| Krok | Pohľad (T9 / všetky tímy) | Operácia | Pohyb v hierarchii |
 |---|---|---|---|
-| A (8.2) | `v_qa_mesiac` | roll-up | `dim_date`: deň → mesiac → rok → spolu |
-| B (8.3) | `v_qb_december_den` | slice (december 2026, 1. – 14. 12.) + drill-down | `dim_date`: mesiac → deň (úroveň týždeň preskočená) |
-| C (8.4) | `v_qc_den_mesto_zdroj` | slice (2 dni) + drill-down do ďalších dimenzií, ROLLUP medzisúčty | deň → `dim_location` letisko → `dim_source` predajca |
-| D (8.5) | `v_qd_kedy_kupit` | slice (2 dni) + pivot na inú dimenziu | `dim_lead_time` na úrovni týždne (nie pokračovanie cesty z C) |
-| E (8.6) | `v_qe_predstih_den_tyzdna` | roll-up cez všetky odlety, CUBE | `dim_lead_time`: týždne → kôš; `dim_date`: deň → deň v týždni |
-| 8.8 C, 8.9 B, C | `v_ls_qc_*`, `v_ext_q*` | drill-across | iné marty cez konformné `dim_date`, `dim_location` |
+| A (8.2) | `v_qa_mesiac` / `v_all_qa_mesiac` | roll-up | tím → `dim_date`: deň → mesiac → rok → spolu |
+| B (8.3) | `v_qb_december_den` / `v_all_qb_december_den` | slice (december 2026, 1. – 14. 12.) + drill-down | `dim_date`: mesiac → deň naprieč tímami (T9, sk. 6, sk. 2, sk. 1) |
+| C (8.4) | `v_qc_den_mesto_zdroj` / `v_all_qc_den_mesto_zdroj` | slice (2 dni) + drill-down, ROLLUP medzisúčty | deň → spoločné `dim_location` (BTS, BUD, VIE) → tím / zdroj |
+| D (8.5) | `v_qd_kedy_kupit` / `v_all_qd_kedy_kupit` | slice (2 dni) + pivot na inú dimenziu | `dim_lead_time` na úrovni týždne naprieč tímami |
+| E (8.6) | `v_qe_predstih_den_tyzdna` / `v_all_qe_predstih_den_tyzdna` | roll-up cez všetky odlety, CUBE | `dim_lead_time`: kôš × `dim_date`: deň v týždni (po tímoch a menách) |
+| 8.8 C, 8.9 | `v_ls_qc_*`, `v_ext_q*` | drill-across | La Scala, divadlá cudzích tímov a balíky skupiny 2 |
 
 ### Základný pohľad `v_daily` a váženie
 
@@ -72,18 +73,16 @@ a celkový súčet. `GROUPING()` odlíši riadok medzisúčtu od skutočnej hodn
 
 ![A](img/a_mesiac.png)
 
-*Graf A: pohľad `v_qa_mesiac` (`data/v_qa_mesiac.csv`), iba riadky mesiacov (bez medzisúčtov). Os x = mesiac
-odletu, os y = priemer `price_eur` cez riadky `v_daily` s odletom v mesiaci (EUR).*
+*Graf A: zjednotený pohľad `v_all_qa_mesiac` (`data/v_all_qa_mesiac.csv`) pre EUR tímy. Os x = mesiac odletu,
+os y = priemer ceny v EUR: Tím 9 (ponuky Miláno), Skupina 6 (predaje Londýn) a Skupina 2 (predaje Mníchov).*
 
-| Mesiac odletu | Priemer EUR | Riadkov `v_daily` |
-|---|---|---|
-| október 2026 | 75,78 | 1 413 |
-| november 2026 | 41,93 | 4 700 |
-| december 2026 | 51,27 | 3 779 |
-| **spolu 2026** | 50,33 | 9 892 |
-| január 2027 | 105,07 | 304 |
-| **spolu 2027** | 105,07 | 304 |
-| **SPOLU** | 51,96 | 10 196 |
+| Mesiac odletu | Tím 9 Miláno (EUR) | Sk. 6 Londýn (EUR) | Sk. 2 Mníchov (EUR) | Sk. 1 Londýn (bez meny `XXX`) |
+|---|---:|---:|---:|---:|
+| október 2026 | 75,78 | 172,19 | — | — |
+| november 2026 | 41,93 | 103,47 | 333,24 | 75,74 |
+| december 2026 | 51,27 | 94,00 | 254,49 | 49,11 |
+| január 2027 | 105,07 | 103,80 | 109,31 | 32,92 |
+| **SPOLU tím** | **51,96** (10 196 riadkov `v_daily`) | **106,97** (95 499 predajov) | **291,25** (8 410 predajov) | **43,27** (31 948 predajov) |
 
 Stĺpec `dni_pozorovani` nie je počet dní, ale počet riadkov `v_daily`, teda kombinácií
 (deň zberu × deň odletu × miesto odletu × zdroj) s odletom v danom mesiaci. Október je drahší, lebo ide o odlety
@@ -109,19 +108,20 @@ ORDER BY d.full_date;
 
 ![B](img/b_december.png)
 
-*Graf B: pohľad `v_qb_december_den`. Os x = deň odletu 1. – 14. 12. s dňom v týždni, os y = priemer
-`price_eur` z `v_daily` (EUR), 7. 12. zvýraznený.*
+*Graf B: zjednotený pohľad `v_all_qb_december_den` (1. – 14. 12. 2026). Stĺpce = Tím 9 Miláno (7. 12. oranžovo),
+čiary = Skupina 6 Londýn a Skupina 2 Mníchov (všetko v EUR).*
 
-| Deň | Priemer EUR | Minimum EUR | Poznámka |
-|---|---|---|---|
-| 5. 12. (So) | 22,29 | 15,95 | najlacnejší deň |
-| 6. 12. (Ne) | 34,56 | 16,77 | |
-| **7. 12. (Po)** | **82,02** | 29,00 | Prima della Scala |
-| **8. 12. (Ut)** | **260,53** | 127,00 | Immacolata, štátny sviatok v Taliansku (`holiday_flag`) |
-| 9. 12. (St) | 126,47 | 86,00 | návrat po predĺženom víkende |
+| Deň | Tím 9 Miláno (EUR) | Tím 9 min | Sk. 6 Londýn (EUR) | Sk. 2 Mníchov (EUR) | Sk. 1 (`XXX`) | Poznámka |
+|---|---:|---:|---:|---:|---:|---|
+| 5. 12. (So) | 22,29 | 15,95 | 100,73 | 244,70 | 44,37 | najlacnejší deň Miláno |
+| 6. 12. (Ne) | 34,56 | 16,77 | 148,72 | 242,79 | 55,76 | nedeľná špička Londýn |
+| **7. 12. (Po)** | **82,02** | 29,00 | 96,40 | 304,19 | 38,99 | Prima della Scala |
+| **8. 12. (Ut)** | **260,53** | 127,00 | 89,88 | 304,31 | 46,90 | Immacolata (IT sviatok) |
+| 9. 12. (St) | 126,47 | 86,00 | 74,03 | 257,08 | 44,79 | návrat po predĺženom víkende |
 
-Odlet v deň premiéry stojí **3,7×** viac ako o dva dni skôr. Ešte drahší je 8. 12. (talianske
-predĺžené voľno 6.–8. 12.). Ide teda o kombináciu podujatia a sviatku, nie iba o premiéru.
+Odlet do Milána v deň premiéry stojí **3,7×** viac ako o dva dni skôr a 8. 12. vrcholí na **260,53 EUR** (talianske
+predĺžené voľno *Immacolata*). Porovnanie s ostatnými tímami potvrdzuje, že ide o **lokálny taliansky efekt**:
+Skupina 6 (Londýn) 8. 12. dokonca klesá na 89,88 EUR (pod svoj decembrový priemer).
 
 ## 8.4 C – Slice + drill-down: deň → letisko odletu → predajca
 
@@ -146,19 +146,22 @@ sú za letisko a za deň.
 
 ![C](img/c_den_mesto_zdroj.png)
 
-*Graf C: pohľad `v_qc_den_mesto_zdroj`, iba listové riadky (bez ROLLUP medzisúčtov). Os x = letisko × predajca,
-os y = priemer `price_eur` (EUR), modrá = odlet 5. 12., oranžová = 7. 12.*
+*Graf C: zjednotený pohľad `v_all_qc_den_mesto_zdroj` na spoločných letiskách (`BTS`, `BUD`, `VIE`). Os x = letisko ×
+tím/zdroj (Tím 9 Miláno, Skupina 6 Londýn, Skupina 2 Mníchov), os y = priemer EUR, modrá = 5. 12., oranžová = 7. 12.*
 
-| Odlet | Letisko | Predajca | Priemer EUR | Minimum EUR |
-|---|---|---|---|---|
-| 5. 12. | BUD | Ryanair | **18,20** | 15,95 |
-| 5. 12. | BTS | Kiwi.com | 20,67 | 18,00 |
-| 5. 12. | VIE | Ryanair | 23,98 | 19,99 |
-| 7. 12. | **BTS** | Kiwi.com | **54,45** | **29,00** |
-| 7. 12. | BUD | Kiwi.com | 66,28 | 52,00 |
-| 7. 12. | VIE | Ryanair | 82,63 | 60,99 |
-| 7. 12. | VIE | Kiwi.com | 89,33 | 64,00 |
-| 7. 12. | BUD | Ryanair | 120,70 | 76,44 |
+| Odlet | Letisko | Tím / Zdroj (cieľ) | Priemer EUR | Minimum EUR |
+|---|---|---|---:|---:|
+| 5. 12. | BUD | Tím 9 · Ryanair (Miláno) | **18,20** | 15,95 |
+| 5. 12. | BTS | Tím 9 · Kiwi.com (Miláno) | 20,67 | 18,00 |
+| 5. 12. | BTS | Skupina 6 (Londýn) | 43,33 | 19,99 |
+| 5. 12. | VIE | Tím 9 · Ryanair (Miláno) | 23,98 | 19,99 |
+| 5. 12. | VIE | Skupina 6 (Londýn) / Skupina 2 (Mníchov) | 156,70 / 253,91 | 55,14 / 200,17 |
+| 7. 12. | **BTS** | **Tím 9 · Kiwi.com (Miláno)** | **54,45** | **29,00** |
+| 7. 12. | BTS | Skupina 6 (Londýn) | 69,75 | 19,99 |
+| 7. 12. | BUD | Tím 9 · Kiwi.com / Ryanair (Miláno) | 66,28 / 120,70 | 52,00 / 76,44 |
+| 7. 12. | BUD | Skupina 6 (Londýn) / Skupina 2 (Mníchov) | 117,14 / 343,44 | 40,99 / 222,52 |
+| 7. 12. | VIE | Tím 9 · Ryanair / Kiwi.com (Miláno) | 82,63 / 89,33 | 60,99 / 64,00 |
+| 7. 12. | VIE | Skupina 6 (Londýn) / Skupina 2 (Mníchov) | 133,54 / 275,58 | 60,09 / 207,19 |
 
 Poradie sa v deň premiéry otočí. Ryanair z Budapešti je 5. 12. najlacnejší, ale 7. 12. najdrahší
 (dynamická cena reaguje na dopyt). Najlepšia voľba na 7. 12. je **Bratislava cez Kiwi.com**. Bez
@@ -185,19 +188,27 @@ ale os analýzy sa otočí (pivot) z „odkiaľ a u koho“ na „kedy kúpiť�
 
 ![D](img/d_kedy_kupit.png)
 
-*Graf D: pohľad `v_qd_kedy_kupit`. Os x = `lead_weeks` (týždne do odletu, 8 → 3), os y = priemer `price_eur`
-(EUR), jedna čiara za deň odletu (5. 12. modrá, 7. 12. oranžová).*
+*Graf D: pohľad `v_all_qg_cena_predstavenia_predstih` (`data/v_all_qg_cena_predstavenia_predstih.csv`). Os x = predstih
+nákupu pred odletom (`>60 d` → `<7 d`), os y = priemerná cena letenky v EUR; plná čiara = odlet v deň divadelného
+predstavenia, čiarkovaná = odlet v deň bez predstavenia (Tím 9 Miláno, Skupina 6 Londýn, Skupina 2 Mníchov).*
 
-| Týždne do odletu | 5. 12. priemer / min | 7. 12. priemer / min |
-|---|---|---|
-| 8 | 23,93 / 16,87 | 77,55 / 43,00 |
-| 6 | 21,64 / 16,79 | 83,42 / 57,00 |
-| 4 | 21,68 / 15,96 | 80,22 / 36,00 |
-| 3 | 21,91 / 16,92 | 75,57 / **29,00** |
+Keďže počty predajov cudzích tímov sú **generované**, neporovnávame ich objemy, ale **súvislosť medzi cenou
+letenky pred odletom a reálnymi termínmi predstavení** (La Scala, London Coliseum, Bayerische Staatsoper):
 
-Pri 7. 12. včasný nákup **nepomohol**: priemer sa 8 až 3 týždne pred odletom drží na 75–85 EUR, minimum
-dokonca klesá. Na 5. 12. je cena stabilná. Obmedzenie: zber skončil 11. 11., teda 26 dní pred odletom,
-takže posledné 3 týždne (kde typicky rastie cena) nemáme.
+| Tím (cieľ, mena) | Spolu s predstavením | Spolu bez predstavenia | Rozdiel | 14–30 d (s / bez) | 7–14 d (s / bez) | <7 d (s / bez) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Tím 9** (Miláno, EUR) | **52,25** (49 d) | 51,65 (47 d) | +0,60 | 44,21 / 42,52 | **61,78** / 49,21 | **80,17** / 76,60 |
+| **Skupina 6** (Londýn, EUR) | 97,74 (54 d) | 118,38 (52 d) | −20,64 | 86,49 / 101,56 | 106,49 / 136,00 | 140,39 / 161,60 |
+| **Skupina 2** (Mníchov, EUR) | 287,21 (67 d) | 307,90 (19 d) | −20,70 | 234,77 / 242,85 | 299,30 / 307,30 | 381,48 / 371,37 |
+| **Skupina 1** (Londýn, `XXX`) | 37,92 (42 d) | 48,57 (50 d) | −10,65 | 33,91 / 58,86 | 36,92 / 35,74 | 55,40 / 81,95 |
+
+**Zistenie:** Bežné divadelné predstavenie samo o sebe ceny leteniek nezvyšuje – v Londýne (Sk. 6 aj Sk. 1) a Mníchove
+sú dni bez predstavenia dokonca drahšie (pripadajú na sviatočné termíny mimo repertoáru). V Miláne je celkový rozdiel
+iba +0,60 EUR, ale v posledných dvoch týždňoch pred odletom (7–14 d) sú dni s La Scalou drahšie o **+12,56 EUR** a
+rozpad podľa typu ukazuje vplyv až pri veľkých podujatiach: bežné predstavenie 48,52 EUR, **Opera 57,52 EUR**,
+**Prima 7. 12. 82,02 EUR** a sviatok **8. 12. 260,53 EUR**. Hlavným ťahúňom ceny naprieč všetkými štyrmi tímami je
+**predstih pred odletom** – posledný týždeň (`<7 d`) je o **+62 % až +112 %** drahší než optimálny predstih. Pri
+samotnom odlete 7. 12. do Milána sa cena 8 až 3 týždne vopred držala na 75–85 EUR (zber skončil 26 dní pred odletom).
 
 ## 8.6 E – Roll-up na všeobecné pravidlo: predstih × deň v týždni (CUBE)
 

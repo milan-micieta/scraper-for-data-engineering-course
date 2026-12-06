@@ -19,6 +19,7 @@ DATA, IMG = BASE / "data", BASE / "img"
 IMG.mkdir(exist_ok=True)
 
 BLUE, ORANGE = "#257de0", "#f47230"
+TEAL, SLATE = "#1b9e77", "#5a6778"
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]  # sekvenčná modrá
 
@@ -49,65 +50,104 @@ def bar_labels(ax, bars, fmt="{:.0f}"):
                     xytext=(0, 3), textcoords="offset points", ha="center", fontsize=8, color=INK)
 
 
-# A – roll-up: mesiac odletu
-r = [x for x in rows("v_qa_mesiac") if x["month"]]
-fig, ax = plt.subplots(figsize=(6.4, 3.4))
+# A – roll-up: mesiac odletu (všetky EUR tímy: T9 Miláno, Sk. 6 Londýn, Sk. 2 Mníchov)
+r = [x for x in rows("v_all_qa_mesiac") if x["month"] and x["mena"] == "EUR"]
+months = sorted({(int(x["year"]), int(x["month"])) for x in r})
 SK_MONTHS = ["jan", "feb", "mar", "apr", "máj", "jún", "júl", "aug", "sep", "okt", "nov", "dec"]
-bars = ax.bar([f"{SK_MONTHS[int(x['month']) - 1]} {x['year']}" for x in r], [float(x["avg_price_eur"]) for x in r],
-              color=BLUE, width=0.55)
-bar_labels(ax, bars)
+teams_a = [("team9", "Tím 9 · Miláno", BLUE), ("skupina6", "Sk. 6 · Londýn", TEAL), ("skupina2", "Sk. 2 · Mníchov", SLATE)]
+fig, ax = plt.subplots(figsize=(7.2, 3.6))
+w = 0.26
+for idx, (tc, lbl, col) in enumerate(teams_a):
+    vals = [next((float(x["avg_price_eur"]) for x in r if x["team_code"] == tc
+                  and (int(x["year"]), int(x["month"])) == m), 0) for m in months]
+    xs = [j + (idx - 1) * (w + 0.02) for j in range(len(months))]
+    bars = ax.bar(xs, vals, width=w, color=col, label=lbl)
+    for b, v in zip(bars, vals):
+        if v > 0:
+            ax.annotate(f"{v:.0f}", (b.get_x() + b.get_width() / 2, v),
+                        xytext=(0, 3), textcoords="offset points", ha="center", fontsize=7.5, color=INK)
+ax.set_xticks(range(len(months)), [f"{SK_MONTHS[m - 1]} {y}" for y, m in months])
 ax.set_ylabel("priemerná cena (EUR)")
-finish(ax, "A · Roll-up: cena podľa mesiaca odletu", "všetky trasy do Milána, priemer denných priemerov", "a_mesiac.png")
+ax.legend(frameon=False, loc="upper right", fontsize=8)
+finish(ax, "A · Roll-up: cena podľa mesiaca odletu (EUR tímy)",
+       "Tím 9 (ponuky Miláno) vs. Skupina 6 (predaje Londýn) a Skupina 2 (Mníchov); Sk. 1 bez meny v tabuľke",
+       "a_mesiac.png")
 
-# B – drill-down: december po dňoch
-r = rows("v_qb_december_den")
-fig, ax = plt.subplots(figsize=(8, 3.6))
+# B – drill-down: december po dňoch (T9 Miláno stĺpce + Sk. 6 Londýn a Sk. 2 Mníchov čiary)
+r = rows("v_all_qb_december_den")
+fig, ax = plt.subplots(figsize=(8.4, 3.8))
 SK_DAYS = ["Po", "Ut", "St", "Št", "Pi", "So", "Ne"]
 labels = [f"{int(x['full_date'][8:])}.\n{SK_DAYS[date.fromisoformat(x['full_date']).weekday()]}" for x in r]
-vals = [float(x["avg_price_eur"]) for x in r]
-bars = ax.bar(labels, vals, color=BLUE, width=0.6)
+vals_t9 = [float(x["t9_milano_eur"]) for x in r]
+vals_g6 = [float(x["g6_londyn_eur"]) for x in r]
+vals_g2 = [float(x["g2_mnichov_eur"]) for x in r]
+bars = ax.bar(labels, vals_t9, color=BLUE, width=0.58, label="Tím 9 · Miláno (ponuka)")
 bars[6].set_color(ORANGE)          # 7. 12. – Prima della Scala
 bar_labels(ax, bars)
-ax.annotate("7. 12. Prima della Scala", (6, vals[6]), xytext=(-95, 45), textcoords="offset points",
+xs = list(range(len(r)))
+ax.plot(xs, vals_g6, color=TEAL, lw=2, marker="o", ms=4, label="Sk. 6 · Londýn (predaj)")
+ax.plot(xs, vals_g2, color=SLATE, lw=1.8, ls="--", marker="s", ms=3.5, label="Sk. 2 · Mníchov (predaj)")
+ax.annotate("7. 12. Prima", (6, vals_t9[6]), xytext=(-52, 28), textcoords="offset points",
             fontsize=8, color=INK, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
-ax.annotate("8. 12. Immacolata (sviatok IT)", (7, vals[7]), xytext=(12, -6), textcoords="offset points",
+ax.annotate("8. 12. Immacolata", (7, vals_t9[7]), xytext=(10, -4), textcoords="offset points",
             fontsize=8, color=INK)
+ax.set_ylim(0, 385)
 ax.set_ylabel("priemerná cena (EUR)")
-finish(ax, "B · Drill-down: december → deň odletu", "1.–14. 12. 2026, všetky trasy a zdroje", "b_december.png")
+ax.legend(frameon=False, loc="upper right", ncol=3, fontsize=8)
+finish(ax, "B · Drill-down: december 1.–14. 12. naprieč tímami",
+       "špička 8. 12. je čisto talianska (Miláno 261 €), Londýn vtedy klesá na 90 €", "b_december.png")
 
-# C – drill-down: deň → mesto → zdroj
-r = [x for x in rows("v_qc_den_mesto_zdroj") if x["airport_code"] and x["source_name"]]
-groups = sorted({(x["airport_code"], x["source_name"]) for x in r})
-fig, ax = plt.subplots(figsize=(7.2, 3.6))
+# C – drill-down: deň → spoločné letisko (BTS, BUD, VIE) → tím / zdroj
+r = rows("v_all_qc_den_mesto_zdroj")
+order_c = [("BTS", "Kiwi.com"), ("BTS", "skupina6"),
+           ("BUD", "Ryanair"), ("BUD", "Kiwi.com"), ("BUD", "skupina6"), ("BUD", "skupina2"),
+           ("VIE", "Ryanair"), ("VIE", "Kiwi.com"), ("VIE", "skupina6"), ("VIE", "skupina2")]
+lbl_map = {"Kiwi.com": "T9\nKiwi", "Ryanair": "T9\nRYR", "skupina6": "Sk. 6\nLON", "skupina2": "Sk. 2\nMUC"}
+fig, ax = plt.subplots(figsize=(8.6, 3.8))
 w = 0.36
 for i, (day, color) in enumerate((("2026-12-05", BLUE), ("2026-12-07", ORANGE))):
     vals = [next((float(x["avg_price_eur"]) for x in r if x["full_date"] == day
-                  and (x["airport_code"], x["source_name"]) == g), 0) for g in groups]
-    bars = ax.bar([j + (i - 0.5) * (w + 0.02) for j in range(len(groups))], vals, width=w, color=color,
+                  and (x["airport_code"], x["zdroj_alebo_tim"]) == g), 0) for g in order_c]
+    bars = ax.bar([j + (i - 0.5) * (w + 0.02) for j in range(len(order_c))], vals, width=w, color=color,
                   label=f"odlet {int(day[8:])}. 12.")
     bar_labels(ax, bars)
-ax.set_xticks(range(len(groups)), [f"{a}\n{s}" for a, s in groups])
+ax.set_xticks(range(len(order_c)), [f"{a}\n{lbl_map[s]}" for a, s in order_c], fontsize=8)
 ax.set_ylabel("priemerná cena (EUR)")
-ax.legend(frameon=False, loc="upper left")
-finish(ax, "C · Drill-down: deň → mesto odletu → zdroj", "5. 12. (sobota) vs 7. 12. (Prima della Scala)",
+ax.legend(frameon=False, loc="upper left", fontsize=8.5)
+finish(ax, "C · Drill-down: 5. 12. vs. 7. 12. na spoločných letiskách",
+       "BTS, BUD, VIE: Tím 9 (Miláno) vs. Skupina 6 (Londýn) a Skupina 2 (Mníchov), všetko v EUR",
        "c_den_mesto_zdroj.png")
 
-# D – kedy kúpiť: týždne do odletu
-r = rows("v_qd_kedy_kupit")
-fig, ax = plt.subplots(figsize=(6.4, 3.6))
-for day, color in (("2026-12-05", BLUE), ("2026-12-07", ORANGE)):
-    pts = sorted(((int(x["lead_weeks"]), float(x["avg_price_eur"])) for x in r if x["full_date"] == day),
-                 reverse=True)
-    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-    ax.plot(xs, ys, color=color, lw=2, marker="o", ms=5)
-    ax.annotate(f"odlet {int(day[8:])}. 12.", (xs[-1], ys[-1]), xytext=(8, 0), textcoords="offset points",
-                va="center", fontsize=9, color=INK)
-ax.invert_xaxis()
-ax.set_xlim(8.4, 2.2)
+# D – cena letenky pred odletom v dňoch s predstavením vs. bez predstavenia (všetky EUR tímy)
+r = [x for x in rows("v_all_qg_cena_predstavenia_predstih") if x["bucket_order"] and x["mena"] == "EUR"]
+order_d = [(5, ">60 d"), (4, "30-60 d"), (3, "14-30 d"), (2, "7-14 d"), (1, "<7 d")]
+fig, ax = plt.subplots(figsize=(6.8, 3.6))
+teams_d = [
+    ("team9", ORANGE, "T9 Miláno"),
+    ("skupina6", TEAL, "Sk. 6 Londýn"),
+    ("skupina2", SLATE, "Sk. 2 Mníchov"),
+]
+for tc, color, lbl in teams_d:
+    xs_s, ys_s, xs_b, ys_b = [], [], [], []
+    for idx, (bo, _) in enumerate(order_d):
+        row = next((x for x in r if x["team_code"] == tc and int(x["bucket_order"]) == bo), None)
+        if row and row["cena_s_predstavenim"]:
+            xs_s.append(idx)
+            ys_s.append(float(row["cena_s_predstavenim"]))
+        if row and row["cena_bez_predstavenia"]:
+            xs_b.append(idx)
+            ys_b.append(float(row["cena_bez_predstavenia"]))
+    if xs_s:
+        ax.plot(xs_s, ys_s, color=color, lw=2.2, ls="-", marker="o", ms=4.5, label=f"{lbl} (s predst.)")
+    if xs_b:
+        ax.plot(xs_b, ys_b, color=color, lw=1.5, ls="--", marker="x", ms=4.5, alpha=0.75, label=f"{lbl} (bez)")
+ax.set_xticks(range(len(order_d)), [lbl for _, lbl in order_d])
 ax.set_ylim(0, None)
-ax.set_xlabel("týždne do odletu (nákup)")
-ax.set_ylabel("priemerná cena (EUR)")
-finish(ax, "D · Kedy kúpiť: cena podľa predstihu", "zber 6. 10. – 11. 11. 2026, preto najviac 3 týždne pred odletom",
+ax.set_xlabel("predstih nákupu pred odletom")
+ax.set_ylabel("priemerná cena letenky (EUR)")
+ax.legend(frameon=False, loc="upper left", ncol=2, fontsize=7.5)
+finish(ax, "D · Cena letenky pred odletom: dni s predstavením vs. bez",
+       "plná = deň s divadelným predstavením, čiarkovaná = bez; rozhoduje predstih (<7 d), nie bežné predstavenie",
        "d_kedy_kupit.png")
 
 # E – heatmapa predstih × deň v týždni

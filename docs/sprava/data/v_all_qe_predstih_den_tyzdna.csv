@@ -1,0 +1,185 @@
+team_code,destinacia,mena,bucket_order,lead_bucket,day_of_week,day_name,avg_price_eur,avg_price_orig,zaznamov
+skupina1,Londýn,XXX,1,<7 d,1,Monday,,50.12,846
+skupina1,Londýn,XXX,1,<7 d,2,Tuesday,,53.59,844
+skupina1,Londýn,XXX,1,<7 d,3,Wednesday,,60.43,659
+skupina1,Londýn,XXX,1,<7 d,4,Thursday,,62.00,495
+skupina1,Londýn,XXX,1,<7 d,5,Friday,,66.96,538
+skupina1,Londýn,XXX,1,<7 d,6,Saturday,,52.38,868
+skupina1,Londýn,XXX,1,<7 d,7,Sunday,,83.38,345
+skupina1,Londýn,XXX,1,<7 d,,,,58.41,4595
+skupina1,Londýn,XXX,2,7-14 d,1,Monday,,39.30,826
+skupina1,Londýn,XXX,2,7-14 d,2,Tuesday,,35.73,559
+skupina1,Londýn,XXX,2,7-14 d,3,Wednesday,,39.64,580
+skupina1,Londýn,XXX,2,7-14 d,4,Thursday,,32.05,810
+skupina1,Londýn,XXX,2,7-14 d,5,Friday,,39.54,874
+skupina1,Londýn,XXX,2,7-14 d,6,Saturday,,35.55,901
+skupina1,Londýn,XXX,2,7-14 d,7,Sunday,,35.74,758
+skupina1,Londýn,XXX,2,7-14 d,,,,36.75,5308
+skupina1,Londýn,XXX,3,14-30 d,1,Monday,,46.61,1564
+skupina1,Londýn,XXX,3,14-30 d,2,Tuesday,,61.19,1079
+skupina1,Londýn,XXX,3,14-30 d,3,Wednesday,,59.34,1155
+skupina1,Londýn,XXX,3,14-30 d,4,Thursday,,50.59,1452
+skupina1,Londýn,XXX,3,14-30 d,5,Friday,,60.11,1129
+skupina1,Londýn,XXX,3,14-30 d,6,Saturday,,44.95,1464
+skupina1,Londýn,XXX,3,14-30 d,7,Sunday,,45.00,1146
+skupina1,Londýn,XXX,3,14-30 d,,,,51.86,8989
+skupina1,Londýn,XXX,4,30-60 d,1,Monday,,38.10,971
+skupina1,Londýn,XXX,4,30-60 d,2,Tuesday,,49.80,1078
+skupina1,Londýn,XXX,4,30-60 d,3,Wednesday,,47.89,1144
+skupina1,Londýn,XXX,4,30-60 d,4,Thursday,,25.27,1041
+skupina1,Londýn,XXX,4,30-60 d,5,Friday,,36.13,1483
+skupina1,Londýn,XXX,4,30-60 d,6,Saturday,,22.63,1066
+skupina1,Londýn,XXX,4,30-60 d,7,Sunday,,35.53,2272
+skupina1,Londýn,XXX,4,30-60 d,,,,36.47,9055
+skupina1,Londýn,XXX,5,>60 d,1,Monday,,25.28,975
+skupina1,Londýn,XXX,5,>60 d,2,Tuesday,,44.89,364
+skupina1,Londýn,XXX,5,>60 d,3,Wednesday,,63.17,185
+skupina1,Londýn,XXX,5,>60 d,4,Thursday,,30.26,825
+skupina1,Londýn,XXX,5,>60 d,5,Friday,,25.08,558
+skupina1,Londýn,XXX,5,>60 d,6,Saturday,,24.80,359
+skupina1,Londýn,XXX,5,>60 d,7,Sunday,,29.96,735
+skupina1,Londýn,XXX,5,>60 d,,,,30.63,4001
+skupina1,Londýn,XXX,,,1,Monday,,40.41,5182
+skupina1,Londýn,XXX,,,2,Tuesday,,51.29,3924
+skupina1,Londýn,XXX,,,3,Wednesday,,53.13,3723
+skupina1,Londýn,XXX,,,4,Thursday,,39.23,4623
+skupina1,Londýn,XXX,,,5,Friday,,44.96,4582
+skupina1,Londýn,XXX,,,6,Saturday,,37.85,4658
+skupina1,Londýn,XXX,,,7,Sunday,,39.99,5256
+skupina1,Londýn,XXX,,,,,,43.27,31948
+skupina2,Mníchov,EUR,1,<7 d,1,Monday,423.22,423.22,534
+skupina2,Mníchov,EUR,1,<7 d,2,Tuesday,428.64,428.64,278
+skupina2,Mníchov,EUR,1,<7 d,3,Wednesday,387.26,387.26,239
+skupina2,Mníchov,EUR,1,<7 d,4,Thursday,390.17,390.17,373
+skupina2,Mníchov,EUR,1,<7 d,5,Friday,372.44,372.44,451
+skupina2,Mníchov,EUR,1,<7 d,6,Saturday,312.91,312.91,402
+skupina2,Mníchov,EUR,1,<7 d,7,Sunday,344.59,344.59,402
+skupina2,Mníchov,EUR,1,<7 d,,,379.07,379.07,2679
+skupina2,Mníchov,EUR,2,7-14 d,1,Monday,314.15,314.15,374
+skupina2,Mníchov,EUR,2,7-14 d,2,Tuesday,298.83,298.83,298
+skupina2,Mníchov,EUR,2,7-14 d,3,Wednesday,312.22,312.22,166
+skupina2,Mníchov,EUR,2,7-14 d,4,Thursday,310.63,310.63,298
+skupina2,Mníchov,EUR,2,7-14 d,5,Friday,310.42,310.42,444
+skupina2,Mníchov,EUR,2,7-14 d,6,Saturday,269.76,269.76,378
+skupina2,Mníchov,EUR,2,7-14 d,7,Sunday,298.62,298.62,281
+skupina2,Mníchov,EUR,2,7-14 d,,,301.32,301.32,2239
+skupina2,Mníchov,EUR,3,14-30 d,1,Monday,237.53,237.53,515
+skupina2,Mníchov,EUR,3,14-30 d,2,Tuesday,242.30,242.30,492
+skupina2,Mníchov,EUR,3,14-30 d,3,Wednesday,241.03,241.03,303
+skupina2,Mníchov,EUR,3,14-30 d,4,Thursday,235.00,235.00,406
+skupina2,Mníchov,EUR,3,14-30 d,5,Friday,240.09,240.09,579
+skupina2,Mníchov,EUR,3,14-30 d,6,Saturday,225.54,225.54,484
+skupina2,Mníchov,EUR,3,14-30 d,7,Sunday,227.58,227.58,365
+skupina2,Mníchov,EUR,3,14-30 d,,,235.76,235.76,3144
+skupina2,Mníchov,EUR,4,30-60 d,1,Monday,48.64,48.64,47
+skupina2,Mníchov,EUR,4,30-60 d,2,Tuesday,54.07,54.07,56
+skupina2,Mníchov,EUR,4,30-60 d,3,Wednesday,53.28,53.28,46
+skupina2,Mníchov,EUR,4,30-60 d,4,Thursday,47.02,47.02,43
+skupina2,Mníchov,EUR,4,30-60 d,5,Friday,50.29,50.29,55
+skupina2,Mníchov,EUR,4,30-60 d,6,Saturday,49.81,49.81,58
+skupina2,Mníchov,EUR,4,30-60 d,7,Sunday,59.70,59.70,43
+skupina2,Mníchov,EUR,4,30-60 d,,,51.75,51.75,348
+skupina2,Mníchov,EUR,,,1,Monday,318.44,318.44,1470
+skupina2,Mníchov,EUR,,,2,Tuesday,294.00,294.00,1124
+skupina2,Mníchov,EUR,,,3,Wednesday,291.60,291.60,754
+skupina2,Mníchov,EUR,,,4,Thursday,299.58,299.58,1120
+skupina2,Mníchov,EUR,,,5,Friday,292.72,292.72,1529
+skupina2,Mníchov,EUR,,,6,Saturday,257.04,257.04,1322
+skupina2,Mníchov,EUR,,,7,Sunday,282.37,282.37,1091
+skupina2,Mníchov,EUR,,,,,291.25,291.25,8410
+skupina6,Londýn,EUR,1,<7 d,1,Monday,153.51,153.51,2228
+skupina6,Londýn,EUR,1,<7 d,2,Tuesday,153.80,153.80,1844
+skupina6,Londýn,EUR,1,<7 d,3,Wednesday,147.15,147.15,1784
+skupina6,Londýn,EUR,1,<7 d,4,Thursday,144.92,144.92,2180
+skupina6,Londýn,EUR,1,<7 d,5,Friday,142.70,142.70,2097
+skupina6,Londýn,EUR,1,<7 d,6,Saturday,144.89,144.89,1711
+skupina6,Londýn,EUR,1,<7 d,7,Sunday,192.46,192.46,2102
+skupina6,Londýn,EUR,1,<7 d,,,154.58,154.58,13946
+skupina6,Londýn,EUR,2,7-14 d,1,Monday,116.82,116.82,2112
+skupina6,Londýn,EUR,2,7-14 d,2,Tuesday,116.43,116.43,1694
+skupina6,Londýn,EUR,2,7-14 d,3,Wednesday,113.61,113.61,1632
+skupina6,Londýn,EUR,2,7-14 d,4,Thursday,115.31,115.31,2422
+skupina6,Londýn,EUR,2,7-14 d,5,Friday,119.80,119.80,2374
+skupina6,Londýn,EUR,2,7-14 d,6,Saturday,117.33,117.33,1879
+skupina6,Londýn,EUR,2,7-14 d,7,Sunday,162.86,162.86,1967
+skupina6,Londýn,EUR,2,7-14 d,,,123.14,123.14,14080
+skupina6,Londýn,EUR,3,14-30 d,1,Monday,94.90,94.90,4210
+skupina6,Londýn,EUR,3,14-30 d,2,Tuesday,91.78,91.78,3361
+skupina6,Londýn,EUR,3,14-30 d,3,Wednesday,85.02,85.02,3107
+skupina6,Londýn,EUR,3,14-30 d,4,Thursday,81.66,81.66,4639
+skupina6,Londýn,EUR,3,14-30 d,5,Friday,79.51,79.51,4022
+skupina6,Londýn,EUR,3,14-30 d,6,Saturday,101.46,101.46,3723
+skupina6,Londýn,EUR,3,14-30 d,7,Sunday,119.86,119.86,3925
+skupina6,Londýn,EUR,3,14-30 d,,,93.34,93.34,26987
+skupina6,Londýn,EUR,4,30-60 d,1,Monday,95.33,95.33,4537
+skupina6,Londýn,EUR,4,30-60 d,2,Tuesday,88.52,88.52,3558
+skupina6,Londýn,EUR,4,30-60 d,3,Wednesday,90.71,90.71,3455
+skupina6,Londýn,EUR,4,30-60 d,4,Thursday,78.29,78.29,5413
+skupina6,Londýn,EUR,4,30-60 d,5,Friday,77.65,77.65,4711
+skupina6,Londýn,EUR,4,30-60 d,6,Saturday,97.63,97.63,4033
+skupina6,Londýn,EUR,4,30-60 d,7,Sunday,120.25,120.25,4396
+skupina6,Londýn,EUR,4,30-60 d,,,92.11,92.11,30103
+skupina6,Londýn,EUR,5,>60 d,1,Monday,110.58,110.58,1804
+skupina6,Londýn,EUR,5,>60 d,2,Tuesday,102.50,102.50,1107
+skupina6,Londýn,EUR,5,>60 d,3,Wednesday,98.66,98.66,874
+skupina6,Londýn,EUR,5,>60 d,4,Thursday,89.35,89.35,1582
+skupina6,Londýn,EUR,5,>60 d,5,Friday,71.85,71.85,1399
+skupina6,Londýn,EUR,5,>60 d,6,Saturday,107.68,107.68,1544
+skupina6,Londýn,EUR,5,>60 d,7,Sunday,109.57,109.57,2073
+skupina6,Londýn,EUR,5,>60 d,,,99.63,99.63,10383
+skupina6,Londýn,EUR,,,1,Monday,108.81,108.81,14891
+skupina6,Londýn,EUR,,,2,Tuesday,105.31,105.31,11564
+skupina6,Londýn,EUR,,,3,Wednesday,102.44,102.44,10852
+skupina6,Londýn,EUR,,,4,Thursday,94.80,94.80,16236
+skupina6,Londýn,EUR,,,5,Friday,93.80,93.80,14603
+skupina6,Londýn,EUR,,,6,Saturday,109.08,109.08,12890
+skupina6,Londýn,EUR,,,7,Sunday,134.90,134.90,14463
+skupina6,Londýn,EUR,,,,,106.97,106.97,95499
+team9,Miláno,EUR,1,<7 d,1,Monday,62.21,62.21,152
+team9,Miláno,EUR,1,<7 d,2,Tuesday,54.75,54.75,136
+team9,Miláno,EUR,1,<7 d,3,Wednesday,71.36,71.36,127
+team9,Miláno,EUR,1,<7 d,4,Thursday,91.05,91.05,154
+team9,Miláno,EUR,1,<7 d,5,Friday,93.28,93.28,154
+team9,Miláno,EUR,1,<7 d,6,Saturday,69.16,69.16,152
+team9,Miláno,EUR,1,<7 d,7,Sunday,106.06,106.06,152
+team9,Miláno,EUR,1,<7 d,,,78.85,78.85,1027
+team9,Miláno,EUR,2,7-14 d,1,Monday,54.48,54.48,177
+team9,Miláno,EUR,2,7-14 d,2,Tuesday,44.29,44.29,155
+team9,Miláno,EUR,2,7-14 d,3,Wednesday,57.06,57.06,149
+team9,Miláno,EUR,2,7-14 d,4,Thursday,63.87,63.87,176
+team9,Miláno,EUR,2,7-14 d,5,Friday,58.39,58.39,177
+team9,Miláno,EUR,2,7-14 d,6,Saturday,47.97,47.97,177
+team9,Miláno,EUR,2,7-14 d,7,Sunday,80.75,80.75,177
+team9,Miláno,EUR,2,7-14 d,,,58.39,58.39,1188
+team9,Miláno,EUR,3,14-30 d,1,Monday,47.34,47.34,404
+team9,Miláno,EUR,3,14-30 d,2,Tuesday,51.62,51.62,331
+team9,Miláno,EUR,3,14-30 d,3,Wednesday,52.57,52.57,326
+team9,Miláno,EUR,3,14-30 d,4,Thursday,39.35,39.35,404
+team9,Miláno,EUR,3,14-30 d,5,Friday,30.87,30.87,400
+team9,Miláno,EUR,3,14-30 d,6,Saturday,30.41,30.41,402
+team9,Miláno,EUR,3,14-30 d,7,Sunday,54.99,54.99,404
+team9,Miláno,EUR,3,14-30 d,,,43.44,43.44,2671
+team9,Miláno,EUR,4,30-60 d,1,Monday,51.76,51.76,779
+team9,Miláno,EUR,4,30-60 d,2,Tuesday,84.83,84.83,651
+team9,Miláno,EUR,4,30-60 d,3,Wednesday,64.10,64.10,651
+team9,Miláno,EUR,4,30-60 d,4,Thursday,34.51,34.51,764
+team9,Miláno,EUR,4,30-60 d,5,Friday,33.21,33.21,738
+team9,Miláno,EUR,4,30-60 d,6,Saturday,34.30,34.30,785
+team9,Miláno,EUR,4,30-60 d,7,Sunday,49.09,49.09,782
+team9,Miláno,EUR,4,30-60 d,,,49.22,49.22,5150
+team9,Miláno,EUR,5,>60 d,1,Monday,56.41,56.41,23
+team9,Miláno,EUR,5,>60 d,2,Tuesday,73.32,73.32,20
+team9,Miláno,EUR,5,>60 d,3,Wednesday,77.78,77.78,20
+team9,Miláno,EUR,5,>60 d,4,Thursday,51.21,51.21,23
+team9,Miláno,EUR,5,>60 d,5,Friday,52.18,52.18,22
+team9,Miláno,EUR,5,>60 d,6,Saturday,60.68,60.68,24
+team9,Miláno,EUR,5,>60 d,7,Sunday,66.81,66.81,28
+team9,Miláno,EUR,5,>60 d,,,62.33,62.33,160
+team9,Miláno,EUR,,,1,Monday,52.01,52.01,1535
+team9,Miláno,EUR,,,2,Tuesday,68.12,68.12,1293
+team9,Miláno,EUR,,,3,Wednesday,61.26,61.26,1273
+team9,Miláno,EUR,,,4,Thursday,45.17,45.17,1521
+team9,Miláno,EUR,,,5,Friday,42.06,42.06,1491
+team9,Miláno,EUR,,,6,Saturday,38.71,38.71,1540
+team9,Miláno,EUR,,,7,Sunday,60.20,60.20,1543
+team9,Miláno,EUR,,,,,51.96,51.96,10196

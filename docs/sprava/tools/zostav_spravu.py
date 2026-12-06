@@ -310,7 +310,13 @@ p.add_run().add_break(WD_BREAK.PAGE)
 h = doc.add_paragraph()
 r = h.add_run("Obsah")
 r.bold, r.font.size, r.font.color.rgb = True, Pt(16), ACCENT
-field(doc.add_paragraph(), 'TOC \\o "1-2" \\h \\z \\u')
+toc_anchor = doc.add_paragraph()
+toc_anchor.paragraph_format.space_after = Pt(0)
+
+# zapnúť automatickú aktualizáciu polí (čísla strán) pri otvorení vo Worde
+upd = OxmlElement("w:updateFields")
+upd.set(qn("w:val"), "true")
+doc.settings.element.append(upd)
 
 # päta s číslom strany
 fp = sec.footer.paragraphs[0]
@@ -382,5 +388,44 @@ def ib_heading(level, text):
 
 
 render_markdown(ib, heading_map=ib_heading)
+
+# naplniť viditeľný obsah (úrovne 1 a 2) pred toc_anchor, aby sa zobrazil ihneď v každom prehliadači
+def _extract_headings(md, heading_map=None):
+    out, in_code = [], False
+    for line in md.splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        m = re.match(r"^(#{1,2})\s+(.*)$", s)
+        if m:
+            lvl, txt = len(m.group(1)), m.group(2)
+            if heading_map:
+                lvl, txt = heading_map(lvl, txt)
+            out.append((lvl, re.sub(r"[*`]", "", txt)))
+    return out
+
+
+toc_items = _extract_headings(UVOD)
+for ch in CHAPTERS:
+    toc_items.extend(_extract_headings(ch.read_text(encoding="utf-8")))
+toc_items.extend(_extract_headings(ib, heading_map=ib_heading))
+
+for lvl, title in toc_items:
+    tp = toc_anchor.insert_paragraph_before()
+    pf = tp.paragraph_format
+    pf.line_spacing = 1.05
+    if lvl == 1:
+        pf.space_before, pf.space_after = Pt(4), Pt(1)
+        tr = tp.add_run(title)
+        tr.bold, tr.font.size, tr.font.color.rgb = True, Pt(10.5), ACCENT
+    else:
+        pf.left_indent = Cm(0.65)
+        pf.space_before, pf.space_after = Pt(0), Pt(1)
+        tr = tp.add_run(title)
+        tr.font.size = Pt(9.5)
+
 doc.save(OUT)
 print("uložené:", OUT)
