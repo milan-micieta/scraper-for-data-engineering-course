@@ -2,6 +2,7 @@
 -- DÁTOVÝ SKLAD 3: PREDAJE INÝCH TÍMOV (schéma dwh) - STAR schéma, PostgreSQL 16
 -- ----------------------------------------------------------------------------
 -- Zdroj:   staging.team1_* (dwh/team1/01_load_staging.sql),
+--          staging.team2_* (dwh/team2/01_load_staging.sql),
 --          staging.team6_* (dwh/team6/01_load_staging.sql)
 -- Typ:     transakčné faktové tabuľky
 -- Grain:   fact_external_flight_sale  = 1 predaj letenky (udalosť ticket.sold / správa
@@ -13,7 +14,7 @@
 --          dim_location (role: odkiaľ, kam; doplnia sa letiská), dim_lead_time, dim_currency
 -- Dimenzie martu: dim_team, dim_airline, dim_ext_performance
 -- Spustenie po letenkách a La Scale (bez DROP SCHEMA, ostatné marty ostávajú):
---   dwh/team6/01_load_staging.sql, dwh/team1/01_load_staging.sql -> 01_ddl.sql -> 02_etl.sql -> 10_analyza.sql
+--   dwh/team6, team1, team2/01_load_staging.sql -> 01_ddl.sql -> 02_etl.sql -> 10_analyza.sql
 -- Pozor: dwh/flights/01_ddl.sql robí DROP SCHEMA dwh CASCADE, po ňom treba tento mart znova vytvoriť.
 -- ============================================================================
 SET search_path TO dwh;
@@ -29,8 +30,8 @@ DROP TABLE IF EXISTS dim_team;
 -- DIMENZIE MARTU
 -- ---------------------------------------------------------------------------
 
--- Tím (skupina), od ktorého dáta pochádzajú. SCD 1. Obsahuje aj skupinu 2 (bez dát)
--- a náš tím 9, aby bola dimenzia úplná pre ďalšie zdroje.
+-- Tím (skupina), od ktorého dáta pochádzajú. SCD 1. Obsahuje aj náš tím 9,
+-- aby bola dimenzia úplná pre ďalšie zdroje.
 CREATE TABLE dim_team
 (
     team_key         SMALLINT PRIMARY KEY,               -- = číslo skupiny
@@ -56,10 +57,10 @@ CREATE TABLE dim_ext_performance
 (
     performance_key  SERIAL PRIMARY KEY,
     team_key         SMALLINT     NOT NULL REFERENCES dim_team (team_key),
-    performance_bk   VARCHAR(60)  NOT NULL,              -- g1 performance_id, g6 external_id
+    performance_bk   VARCHAR(60)  NOT NULL,              -- g1 performance_id, g2 perf_id, g6 external_id
     title            TEXT         NOT NULL,
     venue            VARCHAR(100) NOT NULL,              -- skupina 1 neuvádza -> 'neuvedené'
-    starts_at        TIMESTAMP,                          -- začiatok (g6 miestny čas, g1 UTC)
+    starts_at        TIMESTAMP,                          -- začiatok (g2, g6 miestny čas, g1 UTC)
     UNIQUE (team_key, performance_bk)
 );
 
@@ -81,13 +82,13 @@ CREATE TABLE fact_external_flight_sale
     currency_key             SMALLINT NOT NULL REFERENCES dim_currency (currency_key),  -- XXX = neuvedená
     lead_time_key            SMALLINT NOT NULL REFERENCES dim_lead_time (lead_time_key),
     -- degenerované dimenzie / lineage
-    event_id                 UUID        NOT NULL,
-    booking_ref              VARCHAR(40),                    -- g6 booking_id, g1 flight_id
-    sales_channel            VARCHAR(30),                    -- g6 flight_source (ryanair | google_flights)
+    event_id                 UUID        NOT NULL,           -- g2: md5('skupina2/' || 'flight-<n>')::uuid
+    booking_ref              VARCHAR(40),                    -- g6 booking_id, g1 flight_id, g2 'bundle-<bundle_id>'
+    sales_channel            VARCHAR(30),                    -- g6 flight_source, g2 source (eSky.sk, Austrian.com, Aviasales)
     fare_type                VARCHAR(20),                    -- g6
     sold_at                  TIMESTAMPTZ NOT NULL,
     -- miery
-    pax                      SMALLINT       NOT NULL CHECK (pax > 0),     -- aditívna; g1 = 1 (predpoklad)
+    pax                      SMALLINT       NOT NULL CHECK (pax > 0),     -- aditívna; g1, g2 = 1 (1 správa = 1 letenka)
     price_per_pax            NUMERIC(12, 2) NOT NULL CHECK (price_per_pax >= 0),  -- pôvodná mena, neaditívna
     total_price              NUMERIC(14, 2) NOT NULL CHECK (total_price >= 0),    -- pôvodná mena, aditívna v rámci meny
     eur_rate                 NUMERIC(12, 4),                 -- jednotiek meny za 1 EUR; NULL = nevieme prepočítať
@@ -114,11 +115,11 @@ CREATE TABLE fact_external_theatre_sale
     lead_time_key            SMALLINT NOT NULL REFERENCES dim_lead_time (lead_time_key),
     -- degenerované dimenzie / lineage
     event_id                 UUID        NOT NULL,
-    order_ref                VARCHAR(40),                    -- g6 order_id
-    section                  VARCHAR(40),                    -- g6 Stalls ... Balcony
+    order_ref                VARCHAR(40),                    -- g6 order_id, g2 'bundle-<bundle_id>' (= booking_ref letenky)
+    section                  VARCHAR(40),                    -- g6 Stalls ... Balcony, g2 'kategória <1-8>'
     sold_at                  TIMESTAMPTZ NOT NULL,
     -- miery
-    tickets                  SMALLINT       NOT NULL CHECK (tickets > 0),  -- aditívna; g1 = 1 (predpoklad)
+    tickets                  SMALLINT       NOT NULL CHECK (tickets > 0),  -- aditívna; g1 = 1 (predpoklad), g2 = 1 miesto
     price_per_ticket         NUMERIC(12, 2) CHECK (price_per_ticket >= 0), -- pôvodná mena; NULL = g1 bez ceny
     total_price              NUMERIC(14, 2) CHECK (total_price >= 0),
     eur_rate                 NUMERIC(12, 4),                 -- NULL: GBP ani neuvedená mena nemá kurz v staging.ecb_rate

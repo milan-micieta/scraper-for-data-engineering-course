@@ -23,7 +23,8 @@ INSERT INTO dim_location (airport_code, airport_name, city, country_code, countr
 SELECT c.code, coalesce(a.airport_name, c.code), coalesce(a.city, c.code),
        coalesce(a.country_code, 'ZZ'), coalesce(cr.country, 'neurčená')
 FROM (SELECT origin AS code FROM staging.team6_flight_sale UNION SELECT destination FROM staging.team6_flight_sale
-      UNION SELECT origin FROM staging.team1_flight_sale UNION SELECT destination FROM staging.team1_flight_sale) c
+      UNION SELECT origin FROM staging.team1_flight_sale UNION SELECT destination FROM staging.team1_flight_sale
+      UNION SELECT origin FROM staging.team2_flight_sale UNION SELECT destination FROM staging.team2_flight_sale) c
 LEFT JOIN staging.airport_ref a ON a.airport_code = c.code
 LEFT JOIN staging.country_ref cr ON cr.country_code = a.country_code
 ORDER BY c.code
@@ -35,14 +36,17 @@ ON CONFLICT (currency_code) DO NOTHING;
 
 -- D2. Dimenzie martu: upsert podľa BK, kľúč sa nemení (SCD 1)
 INSERT INTO dim_airline (airline_code, airline_name)
-SELECT c.code, coalesce(n.name, g1.carrier_name, c.code)
-FROM (SELECT carrier AS code FROM staging.team1_flight_sale UNION SELECT carrier FROM staging.team6_flight_sale) c
+SELECT c.code, coalesce(n.name, g1.carrier_name, g2.airline_name, c.code)
+FROM (SELECT carrier AS code FROM staging.team1_flight_sale UNION SELECT carrier FROM staging.team6_flight_sale
+      UNION SELECT carrier FROM staging.team2_flight_sale) c
 LEFT JOIN (VALUES ('FR', 'Ryanair'), ('RK', 'Ryanair UK'), ('MW', 'Malta Air'), ('U2', 'easyJet'),
                   ('EC', 'easyJet Europe'), ('W6', 'Wizz Air'), ('W9', 'Wizz Air UK'), ('BA', 'British Airways'),
                   ('LS', 'Jet2'), ('OS', 'Austrian Airlines'), ('BY', 'TUI Airways'), ('QS', 'Smartwings'),
                   ('DE', 'Condor'), ('KL', 'KLM'), ('EI', 'Aer Lingus')) n(code, name) ON n.code = c.code
 LEFT JOIN LATERAL (SELECT max(carrier_name) AS carrier_name FROM staging.team1_flight_sale s
                    WHERE s.carrier = c.code) g1 ON TRUE
+LEFT JOIN LATERAL (SELECT max(m.airline_name) AS airline_name FROM staging.team2_airline_map m
+                   WHERE m.airline_code = c.code) g2 ON TRUE
 ORDER BY c.code
 ON CONFLICT (airline_code) DO UPDATE SET airline_name = EXCLUDED.airline_name
     WHERE dim_airline.airline_name IS DISTINCT FROM EXCLUDED.airline_name;
@@ -69,6 +73,15 @@ ON CONFLICT (team_key, performance_bk) DO UPDATE
     WHERE (dim_ext_performance.title, dim_ext_performance.venue, dim_ext_performance.starts_at)
           IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.venue, EXCLUDED.starts_at);
 
+INSERT INTO dim_ext_performance (team_key, performance_bk, title, venue, starts_at)
+SELECT DISTINCT ON (performance_id) 2, performance_id, title, venue, starts_local
+FROM staging.team2_theatre_sale
+ORDER BY performance_id, sold_at DESC
+ON CONFLICT (team_key, performance_bk) DO UPDATE
+    SET title = EXCLUDED.title, venue = EXCLUDED.venue, starts_at = EXCLUDED.starts_at
+    WHERE (dim_ext_performance.title, dim_ext_performance.venue, dim_ext_performance.starts_at)
+          IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.venue, EXCLUDED.starts_at);
+
 -- F1. Fakt letenky: iba nové udalosti
 INSERT INTO fact_external_flight_sale
 (team_key, sale_date_key, sale_time_key, departure_date_key, departure_time_key,
@@ -84,6 +97,11 @@ WITH s AS (
     SELECT 1, event_id, sold_at, (departure_at AT TIME ZONE 'UTC')::date, (departure_at AT TIME ZONE 'UTC')::time,
            origin, destination, carrier, 'XXX', flight_id, NULL, NULL, 1, price, price
     FROM staging.team1_flight_sale
+    UNION ALL
+    -- skupina 2: 1 správa = 1 letenka; booking_ref = bundle_id (párovanie so vstupenkou), odlet v miestnom čase
+    SELECT 2, event_id, sold_at, departure_local::date, departure_local::time,
+           origin, destination, carrier, 'EUR', 'bundle-' || bundle_id, source, NULL, 1, price_eur, price_eur
+    FROM staging.team2_flight_sale
 )
 SELECT s.team_key,
        to_char(s.sold_at AT TIME ZONE 'UTC', 'YYYYMMDD')::int,
@@ -126,6 +144,11 @@ WITH s AS (
     SELECT 1, event_id, sold_at, (show_start AT TIME ZONE 'UTC')::date, performance_id,
            'XXX', NULL, NULL, 1, price, price
     FROM staging.team1_theatre_sale
+    UNION ALL
+    -- skupina 2: 1 správa = 1 miesto; order_ref = bundle_id, section = cenová kategória (1 = najdrahšia)
+    SELECT 2, event_id, sold_at, starts_local::date, performance_id,
+           'EUR', 'bundle-' || bundle_id, 'kategória ' || category, 1, price_eur, price_eur
+    FROM staging.team2_theatre_sale
 )
 SELECT s.team_key,
        to_char(s.sold_at AT TIME ZONE 'UTC', 'YYYYMMDD')::int,
@@ -157,8 +180,9 @@ ANALYZE fact_external_theatre_sale;
 DO $qa$
 BEGIN
     IF (SELECT count(*) FROM staging.team1_flight_sale) + (SELECT count(*) FROM staging.team6_flight_sale)
+           + (SELECT count(*) FROM staging.team2_flight_sale)
            <> (SELECT count(*) FROM fact_external_flight_sale)
-       OR (SELECT count(*) FROM staging.team1_theatre_sale)
+       OR (SELECT count(*) FROM staging.team1_theatre_sale) + (SELECT count(*) FROM staging.team2_theatre_sale)
            + (SELECT count(*) FROM staging.team6_theatre_event WHERE event_type = 'theatre_ticket.sold')
            <> (SELECT count(*) FROM fact_external_theatre_sale)
     THEN

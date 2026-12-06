@@ -20,11 +20,13 @@ to_container() {                               # dataset = <zdroj>/<dataset>
 
 run() { echo "== $1"; "${PSQL[@]}" -f - < "$ROOT/$1"; }
 
-for ds in skupina6/flight_sales skupina6/theatre_events skupina1/flight_sales skupina1/theatre_sales; do
+for ds in skupina6/flight_sales skupina6/theatre_events skupina1/flight_sales skupina1/theatre_sales \
+          skupina2/flight_sales skupina2/theatre_sales; do
   to_container "$ds"
 done
 run dwh/team6/01_load_staging.sql
 run dwh/team1/01_load_staging.sql
+run dwh/team2/01_load_staging.sql
 
 if [[ ${1:-} == --lascala ]]; then
   to_container lascala/snapshots

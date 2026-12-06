@@ -1,9 +1,9 @@
 -- ============================================================================
--- ETL: staging.team1_* + staging.team6_* -> dwh (mart predajov iných tímov).
+-- ETL: staging.team1_* + staging.team2_* + staging.team6_* -> dwh (mart predajov iných tímov).
 -- Idempotentné: konformné dimenzie sa iba dopĺňajú (ON CONFLICT DO NOTHING),
 -- dimenzie martu a fakty sa plnia nanovo (full reload v jednej transakcii).
 -- Predpoklady: dwh/flights/01_ddl.sql + 02_etl.sql (konformné dimenzie, staging.ecb_rate),
---              dwh/team1/01_load_staging.sql, dwh/team6/01_load_staging.sql, dwh/external/01_ddl.sql
+--              dwh/team1/, dwh/team2/ a dwh/team6/01_load_staging.sql, dwh/external/01_ddl.sql
 -- Prepočet na EUR: EUR = 1, inak posledný kurz ECB <= deň predaja zo staging.ecb_rate.
 --   staging.ecb_rate má iba HUF, preto GBP (vstupenky skupiny 6) a neuvedená mena
 --   skupiny 1 (XXX) ostávajú v pôvodnej mene a stĺpce *_eur sú NULL.
@@ -13,7 +13,7 @@ SET search_path TO dwh;
 
 -- ---------------------------------------------------------------------------
 -- T1. Referenčný číselník letísk (IATA -> mesto, krajina) pre všetky letiská
---     v dátach skupín 1 a 6. Letiská Londýna majú mesto London (roll-up na mesto).
+--     v dátach skupín 1, 2 a 6. Letiská Londýna (Paríža) majú mesto London (Paris) pre roll-up na mesto.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS staging.airport_ref
 (
@@ -71,6 +71,20 @@ VALUES ('STN', 'London Stansted', 'London', 'GB'), ('LGW', 'London Gatwick', 'Lo
        ('TUF', 'Tours', 'Tours', 'FR'), ('PGF', 'Perpignan', 'Perpignan', 'FR'), ('BVE', 'Brive', 'Brive', 'FR'),
        ('GNB', 'Grenoble Alpes-Isère', 'Grenoble', 'FR'),
        ('BSL', 'EuroAirport Basel-Mulhouse', 'Basel', 'CH'), ('LUX', 'Luxembourg', 'Luxembourg', 'LU'),
+       -- skupina 2 (lety do Mníchova); BSZ (Ajet, Aviasales) je chybný kód zdroja -> ostáva neurčené (ZZ)
+       ('MUC', 'Munich Franz Josef Strauss', 'Munich', 'DE'), ('DUS', 'Düsseldorf', 'Düsseldorf', 'DE'),
+       ('STR', 'Stuttgart', 'Stuttgart', 'DE'), ('CDG', 'Paris Charles de Gaulle', 'Paris', 'FR'),
+       ('ORY', 'Paris Orly', 'Paris', 'FR'), ('BVA', 'Paris Beauvais', 'Paris', 'FR'),
+       ('SXB', 'Strasbourg', 'Strasbourg', 'FR'), ('LCY', 'London City', 'London', 'GB'),
+       ('MAN', 'Manchester', 'Manchester', 'GB'), ('WAW', 'Warsaw Chopin', 'Warsaw', 'PL'),
+       ('FCO', 'Rome Fiumicino', 'Rome', 'IT'), ('LIN', 'Milan Linate', 'Milan', 'IT'),
+       ('BIO', 'Bilbao', 'Bilbao', 'ES'), ('VGO', 'Vigo', 'Vigo', 'ES'), ('GVA', 'Geneva', 'Geneva', 'CH'),
+       ('BGO', 'Bergen', 'Bergen', 'NO'), ('TOS', 'Tromsø', 'Tromsø', 'NO'),
+       ('SAW', 'Istanbul Sabiha Gökçen', 'Istanbul', 'TR'), ('AYT', 'Antalya', 'Antalya', 'TR'),
+       ('BEG', 'Belgrade Nikola Tesla', 'Belgrade', 'RS'), ('PRN', 'Pristina', 'Pristina', 'XK'),
+       ('RMO', 'Chișinău', 'Chișinău', 'MD'), ('KUT', 'Kutaisi', 'Kutaisi', 'GE'), ('TBS', 'Tbilisi', 'Tbilisi', 'GE'),
+       ('TUN', 'Tunis-Carthage', 'Tunis', 'TN'), ('HRG', 'Hurghada', 'Hurghada', 'EG'),
+       ('SSH', 'Sharm El Sheikh', 'Sharm El Sheikh', 'EG'),
        ('CPH', 'Copenhagen', 'Copenhagen', 'DK'), ('AAR', 'Aarhus', 'Aarhus', 'DK'),
        ('ARN', 'Stockholm Arlanda', 'Stockholm', 'SE'), ('GOT', 'Gothenburg Landvetter', 'Gothenburg', 'SE'),
        ('MMX', 'Malmö', 'Malmö', 'SE'), ('VST', 'Stockholm Västerås', 'Västerås', 'SE'),
@@ -103,6 +117,7 @@ VALUES ('GB', 'United Kingdom'), ('IE', 'Ireland'), ('NL', 'Netherlands'), ('DE'
        ('SE', 'Sweden'), ('NO', 'Norway'), ('FI', 'Finland'), ('EE', 'Estonia'), ('LV', 'Latvia'), ('LT', 'Lithuania'),
        ('GR', 'Greece'), ('HR', 'Croatia'), ('RO', 'Romania'), ('BG', 'Bulgaria'), ('MT', 'Malta'), ('CY', 'Cyprus'),
        ('AL', 'Albania'), ('ME', 'Montenegro'), ('BA', 'Bosnia and Herzegovina'), ('TR', 'Turkey'), ('MA', 'Morocco'),
+       ('RS', 'Serbia'), ('XK', 'Kosovo'), ('MD', 'Moldova'), ('GE', 'Georgia'), ('TN', 'Tunisia'), ('EG', 'Egypt'),
        ('ZZ', 'neurčená')
 ON CONFLICT (country_code) DO NOTHING;
 
@@ -114,7 +129,8 @@ INSERT INTO dim_location (airport_code, airport_name, city, country_code, countr
 SELECT c.code, coalesce(a.airport_name, c.code), coalesce(a.city, c.code),
        coalesce(a.country_code, 'ZZ'), coalesce(cr.country, 'neurčená')
 FROM (SELECT origin AS code FROM staging.team6_flight_sale UNION SELECT destination FROM staging.team6_flight_sale
-      UNION SELECT origin FROM staging.team1_flight_sale UNION SELECT destination FROM staging.team1_flight_sale) c
+      UNION SELECT origin FROM staging.team1_flight_sale UNION SELECT destination FROM staging.team1_flight_sale
+      UNION SELECT origin FROM staging.team2_flight_sale UNION SELECT destination FROM staging.team2_flight_sale) c
 LEFT JOIN staging.airport_ref a ON a.airport_code = c.code
 LEFT JOIN staging.country_ref cr ON cr.country_code = a.country_code
 ORDER BY c.code
@@ -131,7 +147,7 @@ TRUNCATE fact_external_flight_sale, fact_external_theatre_sale, dim_ext_performa
 
 INSERT INTO dim_team (team_key, team_code, team_name, flights_channel, theatre_channel, is_own, has_data)
 VALUES (1, 'skupina1', 'Skupina 1', 'Kafka flights.sales', 'RabbitMQ theatre.sales.team9', FALSE, TRUE),
-       (2, 'skupina2', 'Skupina 2', NULL, NULL, FALSE, FALSE),
+       (2, 'skupina2', 'Skupina 2', 'MQTT di/SKUPINA2/flights', 'RabbitMQ reader.team9 + stream', FALSE, TRUE),
        (6, 'skupina6', 'Skupina 6', 'REST (ticket.sold v2)', 'SSE (theatre_ticket.sold)', FALSE, TRUE),
        (9, 'skupina9', 'Skupina 9 (náš tím)', 'PostgreSQL flight_prices', 'PostgreSQL lascala', TRUE, TRUE)
 ON CONFLICT (team_key) DO UPDATE                                        -- SCD 1
@@ -140,14 +156,17 @@ ON CONFLICT (team_key) DO UPDATE                                        -- SCD 1
         is_own = EXCLUDED.is_own, has_data = EXCLUDED.has_data;
 
 INSERT INTO dim_airline (airline_code, airline_name)
-SELECT c.code, coalesce(n.name, g1.carrier_name, c.code)
-FROM (SELECT carrier AS code FROM staging.team1_flight_sale UNION SELECT carrier FROM staging.team6_flight_sale) c
+SELECT c.code, coalesce(n.name, g1.carrier_name, g2.airline_name, c.code)
+FROM (SELECT carrier AS code FROM staging.team1_flight_sale UNION SELECT carrier FROM staging.team6_flight_sale
+      UNION SELECT carrier FROM staging.team2_flight_sale) c
 LEFT JOIN (VALUES ('FR', 'Ryanair'), ('RK', 'Ryanair UK'), ('MW', 'Malta Air'), ('U2', 'easyJet'),
                   ('EC', 'easyJet Europe'), ('W6', 'Wizz Air'), ('W9', 'Wizz Air UK'), ('BA', 'British Airways'),
                   ('LS', 'Jet2'), ('OS', 'Austrian Airlines'), ('BY', 'TUI Airways'), ('QS', 'Smartwings'),
                   ('DE', 'Condor'), ('KL', 'KLM'), ('EI', 'Aer Lingus')) n(code, name) ON n.code = c.code
 LEFT JOIN LATERAL (SELECT max(carrier_name) AS carrier_name FROM staging.team1_flight_sale s
                    WHERE s.carrier = c.code) g1 ON TRUE
+LEFT JOIN LATERAL (SELECT max(m.airline_name) AS airline_name FROM staging.team2_airline_map m
+                   WHERE m.airline_code = c.code) g2 ON TRUE
 ORDER BY c.code;
 
 -- predstavenia: popis z posledného predaja (SCD 1)
@@ -162,6 +181,11 @@ ORDER BY performance_key, occurred_at DESC;
 INSERT INTO dim_ext_performance (team_key, performance_bk, title, venue, starts_at)
 SELECT DISTINCT ON (performance_id) 1, performance_id, title, 'neuvedené', show_start AT TIME ZONE 'UTC'
 FROM staging.team1_theatre_sale
+ORDER BY performance_id, sold_at DESC;
+
+INSERT INTO dim_ext_performance (team_key, performance_bk, title, venue, starts_at)
+SELECT DISTINCT ON (performance_id) 2, performance_id, title, venue, starts_local
+FROM staging.team2_theatre_sale
 ORDER BY performance_id, sold_at DESC;
 
 -- ---------------------------------------------------------------------------
@@ -182,6 +206,11 @@ WITH s AS (
     SELECT 1, event_id, sold_at, (departure_at AT TIME ZONE 'UTC')::date, (departure_at AT TIME ZONE 'UTC')::time,
            origin, destination, carrier, 'XXX', flight_id, NULL, NULL, 1, price, price
     FROM staging.team1_flight_sale
+    UNION ALL
+    -- skupina 2: 1 správa = 1 letenka; booking_ref = bundle_id (párovanie so vstupenkou), odlet v miestnom čase
+    SELECT 2, event_id, sold_at, departure_local::date, departure_local::time,
+           origin, destination, carrier, 'EUR', 'bundle-' || bundle_id, source, NULL, 1, price_eur, price_eur
+    FROM staging.team2_flight_sale
 )
 SELECT s.team_key,
        to_char(s.sold_at AT TIME ZONE 'UTC', 'YYYYMMDD')::int,
@@ -224,6 +253,11 @@ WITH s AS (
     SELECT 1, event_id, sold_at, (show_start AT TIME ZONE 'UTC')::date, performance_id,
            'XXX', NULL, NULL, 1, price, price
     FROM staging.team1_theatre_sale
+    UNION ALL
+    -- skupina 2: 1 správa = 1 miesto; order_ref = bundle_id, section = cenová kategória (1 = najdrahšia)
+    SELECT 2, event_id, sold_at, starts_local::date, performance_id,
+           'EUR', 'bundle-' || bundle_id, 'kategória ' || category, 1, price_eur, price_eur
+    FROM staging.team2_theatre_sale
 )
 SELECT s.team_key,
        to_char(s.sold_at AT TIME ZONE 'UTC', 'YYYYMMDD')::int,
@@ -260,28 +294,39 @@ BEGIN
     FOR r IN
         SELECT 'letenky: riadky staging = fakt' AS kontrola,
                CASE WHEN (SELECT count(*) FROM staging.team1_flight_sale) + (SELECT count(*) FROM staging.team6_flight_sale)
+                       + (SELECT count(*) FROM staging.team2_flight_sale)
                        = (SELECT count(*) FROM fact_external_flight_sale) THEN 'OK' ELSE 'CHYBA' END AS vysledok
         UNION ALL
-        SELECT 'letenky: počet za tím (g1, g6)',
+        SELECT 'letenky: počet za tím (g1, g2, g6)',
                CASE WHEN (SELECT count(*) FROM fact_external_flight_sale WHERE team_key = 1) = (SELECT count(*) FROM staging.team1_flight_sale)
                      AND (SELECT count(*) FROM fact_external_flight_sale WHERE team_key = 6) = (SELECT count(*) FROM staging.team6_flight_sale)
+                     AND (SELECT count(*) FROM fact_external_flight_sale WHERE team_key = 2) = (SELECT count(*) FROM staging.team2_flight_sale)
                     THEN 'OK' ELSE 'CHYBA' END
         UNION ALL
         SELECT 'letenky: suma pax a tržby v pôvodnej mene',
                CASE WHEN (SELECT sum(pax) FROM staging.team6_flight_sale) + (SELECT count(*) FROM staging.team1_flight_sale)
+                       + (SELECT count(*) FROM staging.team2_flight_sale)
                        = (SELECT sum(pax) FROM fact_external_flight_sale)
                      AND (SELECT sum(total) FROM staging.team6_flight_sale) + (SELECT sum(price) FROM staging.team1_flight_sale)
+                       + (SELECT sum(price_eur) FROM staging.team2_flight_sale)
                        = (SELECT sum(total_price) FROM fact_external_flight_sale) THEN 'OK' ELSE 'CHYBA' END
         UNION ALL
         SELECT 'vstupenky: riadky staging = fakt',
-               CASE WHEN (SELECT count(*) FROM staging.team1_theatre_sale)
+               CASE WHEN (SELECT count(*) FROM staging.team1_theatre_sale) + (SELECT count(*) FROM staging.team2_theatre_sale)
                        + (SELECT count(*) FROM staging.team6_theatre_event WHERE event_type = 'theatre_ticket.sold')
                        = (SELECT count(*) FROM fact_external_theatre_sale) THEN 'OK' ELSE 'CHYBA' END
         UNION ALL
         SELECT 'vstupenky: suma vstupeniek',
                CASE WHEN (SELECT sum(tickets) FROM staging.team6_theatre_event WHERE event_type = 'theatre_ticket.sold')
-                       + (SELECT count(*) FROM staging.team1_theatre_sale)
+                       + (SELECT count(*) FROM staging.team1_theatre_sale) + (SELECT count(*) FROM staging.team2_theatre_sale)
                        = (SELECT sum(tickets) FROM fact_external_theatre_sale) THEN 'OK' ELSE 'CHYBA' END
+        UNION ALL
+        SELECT 'skupina 2: každá letenka má vstupenku (bundle)',
+               CASE WHEN NOT EXISTS (SELECT 1 FROM fact_external_flight_sale f
+                                     WHERE f.team_key = 2 AND NOT EXISTS (
+                                         SELECT 1 FROM fact_external_theatre_sale t
+                                         WHERE t.team_key = 2 AND t.order_ref = f.booking_ref))
+                    THEN 'OK' ELSE 'CHYBA' END
         UNION ALL
         SELECT 'bez duplicitného event_id',
                CASE WHEN (SELECT count(*) - count(DISTINCT event_id) FROM fact_external_flight_sale) = 0
@@ -316,15 +361,17 @@ BEGIN
                       OR c.currency_key IS NULL OR l.lead_time_key IS NULL)
                     THEN 'OK' ELSE 'CHYBA' END
         UNION ALL
-        SELECT 'každé letisko má mesto a krajinu',
-               CASE WHEN NOT EXISTS (SELECT 1 FROM dim_location WHERE country_code = 'ZZ') THEN 'OK' ELSE 'CHYBA' END
+        SELECT 'každé letisko má mesto a krajinu (okrem BSZ)',
+               -- BSZ: chybný kód v dátach skupiny 2 (1 letenka Ajet z Aviasales), zámerne ponechaný ako neurčený
+               CASE WHEN NOT EXISTS (SELECT 1 FROM dim_location WHERE country_code = 'ZZ' AND airport_code <> 'BSZ')
+                    THEN 'OK' ELSE 'CHYBA' END
         UNION ALL
         SELECT 'EUR riadky: total_price_eur = total_price',
                CASE WHEN NOT EXISTS (SELECT 1 FROM fact_external_flight_sale f JOIN dim_currency c USING (currency_key)
                                      WHERE c.currency_code = 'EUR' AND f.total_price_eur IS DISTINCT FROM f.total_price)
                     THEN 'OK' ELSE 'CHYBA' END
     LOOP
-        RAISE NOTICE '% %', rpad(r.kontrola, 42), r.vysledok;
+        RAISE NOTICE '% %', rpad(r.kontrola, 50), r.vysledok;
         IF r.vysledok IS DISTINCT FROM 'OK' THEN n_fail := n_fail + 1; END IF;
     END LOOP;
     IF n_fail > 0 THEN
