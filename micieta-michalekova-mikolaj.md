@@ -24,7 +24,7 @@ Voliteľné parametre:
 
 | Parameter | Význam | Príklad |
 |---|---|---|
-| `origin` | presný názov odletu | `Vienna, Austria` |
+| `origin` | presný názov odletu | `Vienna, AT` |
 | `destination` | presný cieľový slug | `milan-italy` |
 | `departureDate` | deň odletu vo formáte `YYYY-MM-DD` | `2026-11-15` |
 | `source` | zdroj dát | `kiwi` alebo `ryanair` |
@@ -69,7 +69,7 @@ Oba endpointy vracajú JSON pole objektov:
 [
   {
     "id": 474,
-    "origin": "Vienna, Austria",
+    "origin": "Vienna, AT",
     "destination": "milan-italy",
     "departureTime": "2026-11-15T06:20:00",
     "price": 48.00,
@@ -98,7 +98,7 @@ Pri použití `curl` treba URL-enkódovať medzery a čiarky:
 
 ```powershell
 curl.exe -G "http://scraper.svra-windows-desktop-0090.virtual.cloud.tuke.sk/api/flight/active-flight-ticket" `
-  --data-urlencode "origin=Vienna, Austria" `
+  --data-urlencode "origin=Vienna, AT" `
   --data-urlencode "destination=milan-italy" `
   --data-urlencode "departureDate=2026-11-15"
 ```
@@ -379,6 +379,10 @@ team9_letenky.jsonl
 MQTT broker nemusí spätne doručiť staršie správy, preto má prijímač bežať
 nepretržite.
 
+Od 6. 12. 2026 majú správy `schema_version` 2: posiela sa iba snapshot so simulovaným predajom
+(`sold_tickets` > 0), `price` a `currency` sú pôvodná cena a mena, `price_eur` je prepočet kurzom ECB
+(alebo `null`, ak kurz nie je k dispozícii). Prijímač zahodí opakovane doručenú správu podľa `event_id`.
+
 Skutočné heslo sa nedáva do Git repozitára ani do Markdown súboru, uchováva
 sa bezpečným spôsobom (napr. v environment premennej alebo správcovi hesiel).
 
@@ -459,6 +463,9 @@ team9_vstupenky.jsonl
 
 Ak sa skript vypne, správy zostanú vo vlastnej queue skupiny a doručia sa po
 ďalšom spustení.
+
+Od 6. 12. 2026 (`schema_version` 2) má každá správa unikátne `event_id` v tvare
+`theatre-<evtId>-<id snapshotu>` a nesie `sold_tickets` a `price_eur` predaja; snapshoty bez predaja sa neposielajú.
 
 Skutočné heslo sa nedáva do Git repozitára ani do Markdown súboru, uchováva
 sa bezpečným spôsobom (napr. v environment premennej alebo správcovi hesiel).

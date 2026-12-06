@@ -15,7 +15,8 @@ import java.util.SplittableRandom;
  */
 @Component
 public class LaScalaSalesSimulator {
-    private static final String METHOD = "incremental-per-scrape-deterministic";
+    /** v2: available_seats counted once per zone (la_scala.py); older snapshots are not comparable. */
+    static final String METHOD = "incremental-per-scrape-deterministic-v2";
 
     @Value("${lascala.simulation.enabled:false}")
     private boolean enabled;
@@ -39,7 +40,7 @@ public class LaScalaSalesSimulator {
         }
 
         Integer previousAvailableSeats = storage
-                .findPreviousAvailableSeats(event.getEventId(), event.getScrapedAt())
+                .findPreviousAvailableSeats(event.getEventId(), event.getScrapedAt(), METHOD)
                 .orElse(null);
         int sold = soldFromAvailability(previousAvailableSeats, event.getAvailableSeats());
 

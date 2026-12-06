@@ -111,4 +111,20 @@ public class FlightPriceServiceJPA implements FlightPriceService {
         query.setMaxResults(500);
         return query.getResultList();
     }
+
+    @Override
+    public int sumSimulatedSoldTickets(FlightPrice flight) {
+        Long sold = entityManager.createQuery("""
+                SELECT COALESCE(SUM(f.simulatedSoldTickets), 0) FROM FlightPrice f
+                WHERE f.source = :source AND f.origin = :origin AND f.destination = :destination
+                  AND f.departureTime = :departureTime AND f.simulationMethod = :method
+                """, Long.class)
+                .setParameter("source", flight.getSource())
+                .setParameter("origin", flight.getOrigin())
+                .setParameter("destination", flight.getDestination())
+                .setParameter("departureTime", flight.getDepartureTime())
+                .setParameter("method", FlightTicketSalesGenerator.METHOD)
+                .getSingleResult();
+        return sold == null ? 0 : sold.intValue();
+    }
 }

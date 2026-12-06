@@ -12,4 +12,7 @@ public interface FlightPriceService {
     List<FlightPrice> getActiveLatestFlightTickets(String origin, String destination, LocalDate departureDate,
                                                    String source);
 
+    /** Tickets already sold by the current generator method for the same flight (0 if none). */
+    int sumSimulatedSoldTickets(FlightPrice flight);
+
 }

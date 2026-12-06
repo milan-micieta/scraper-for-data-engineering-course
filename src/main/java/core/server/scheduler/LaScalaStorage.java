@@ -23,16 +23,19 @@ public class LaScalaStorage {
     }
 
     @Transactional(readOnly = true)
-    public Optional<Integer> findPreviousAvailableSeats(String eventId, Instant scrapedAt) {
+    public Optional<Integer> findPreviousAvailableSeats(String eventId, Instant scrapedAt,
+                                                       String simulationMethod) {
         List<Integer> values = entityManager.createQuery("""
                 select l.availableSeats
                 from LaScala l
                 where l.eventId = :eventId
                   and l.scrapedAt < :scrapedAt
+                  and l.simulationMethod = :simulationMethod
                 order by l.scrapedAt desc
                 """, Integer.class)
                 .setParameter("eventId", eventId)
                 .setParameter("scrapedAt", scrapedAt)
+                .setParameter("simulationMethod", simulationMethod)
                 .setMaxResults(1)
                 .getResultList();
         return values.stream().findFirst();

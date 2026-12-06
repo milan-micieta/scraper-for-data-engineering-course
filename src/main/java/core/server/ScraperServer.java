@@ -23,6 +23,7 @@ public class ScraperServer {
 
     @Bean
     public FlightTicketSalesGenerator flightTicketSalesGenerator(
+            FlightPriceService flightPriceService,
             @Value("${flight.sales-simulation.enabled:true}") boolean enabled,
             @Value("${flight.sales-simulation.capacity:189}") int capacity,
             @Value("${flight.sales-simulation.seed:42}") long seed,
@@ -32,7 +33,8 @@ public class ScraperServer {
                 enabled,
                 capacity,
                 seed,
-                defaultIntervalSeconds
+                defaultIntervalSeconds,
+                flightPriceService::sumSimulatedSoldTickets
         );
     }
 }
