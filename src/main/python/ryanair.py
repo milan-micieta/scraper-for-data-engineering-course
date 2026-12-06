@@ -101,10 +101,17 @@ def adult_fare(flight):
     return min(prices) if prices else None
 
 
+def clean_name(value, fallback):
+    """Názov z API bez okrajových medzier (API vracia napr. "Budapest ")."""
+    return " ".join(str(value or "").split()) or fallback
+
+
 def extract_offers(payload, origin, destination, start_date, end_date):
     if not isinstance(payload, dict) or not isinstance(payload.get("trips"), list):
         raise ValueError("Ryanair availability response has no trips list")
 
+    # Mena patrí cene: Budapešť vracia HUF, prepočet na EUR robí až ETL (kurzy ECB).
+    currency = str(payload.get("currency") or "EUR").strip().upper()
     best_by_date = {}
     for trip in payload["trips"]:
         if not isinstance(trip, dict):
@@ -151,12 +158,12 @@ def extract_offers(payload, origin, destination, start_date, end_date):
                     continue
                 offer = {
                     "originCode": origin,
-                    "originCity": trip.get("originName") or origin,
+                    "originCity": clean_name(trip.get("originName"), origin),
                     "destinationCode": destination,
-                    "destinationCity": trip.get("destinationName") or destination,
+                    "destinationCity": clean_name(trip.get("destinationName"), destination),
                     "departureTime": departure.isoformat(timespec="seconds"),
                     "price": str(price),
-                    "currency": payload.get("currency") or "EUR",
+                    "currency": currency,
                     "id": flight.get("flightNumber") or "",
                 }
                 current = best_by_date.get(flight_date)
@@ -181,6 +188,19 @@ def _checked_json(response):
     if not isinstance(payload, dict):
         raise ValueError("Ryanair availability returned a non-object response")
     return payload
+
+
+def fetch_availability(context, url, headers, attempts=2, retry_delay=5.0):
+    """Jedno okno s krátkym opakovaním pri prechodnej chybe (sieť, HTTP 429/5xx)."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return _checked_json(context.request.get(url, headers=headers, timeout=60_000))
+        except (PlaywrightError, RuntimeError) as exc:
+            if attempt == attempts:
+                raise
+            print("Ryanair request failed (%s), retry %d/%d" % (exc, attempt, attempts - 1),
+                  file=sys.stderr, flush=True)
+            time_module.sleep(retry_delay)
 
 
 def scrape(origins, destinations, start_date, days=60, delay_seconds=1.0, on_batch=None):
@@ -281,12 +301,12 @@ def scrape(origins, destinations, start_date, days=60, delay_seconds=1.0, on_bat
                                 flush=True,
                             )
                             try:
-                                response = context.request.get(
+                                payload = fetch_availability(
+                                    context,
                                     build_availability_url(origin, destination, query_date.isoformat()),
-                                    headers=api_headers,
-                                    timeout=60_000,
+                                    api_headers,
+                                    retry_delay=delay_seconds,
                                 )
-                                payload = _checked_json(response)
                             except (PlaywrightError, RuntimeError, ValueError) as exc:
                                 failed_windows += 1
                                 print(

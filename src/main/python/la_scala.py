@@ -141,14 +141,17 @@ def clean_title(value):
     return " ".join(re.sub(r"<[^>]*>", " ", value).split())
 
 
-def parse_prices(fragment):
+def parse_zones(fragment):
     if not fragment:
         return []
     if "<!" in fragment:
         raise ValueError("Unexpected declaration in prices XML")
-    root = ET.fromstring("<prices>" + fragment + "</prices>")
+    return ET.fromstring("<prices>" + fragment + "</prices>").findall("zone")
+
+
+def parse_prices(fragment):
     result = []
-    for zone in root.findall("zone"):
+    for zone in parse_zones(fragment):
         for price in zone.findall("price"):
             result.append({
                 "zoneId": zone.get("id"), "zoneName": zone.get("description"),
@@ -166,6 +169,17 @@ def price_range(prices):
     if not values:
         return None, None
     return format(min(values), ".2f"), format(max(values), ".2f")
+
+
+def zone_seats(fragment, fallback):
+    """Voľné miesta = súčet avail cez zóny, každá zóna raz (ako seats_by_zone v DWH).
+
+    Feed v evpAvailability počíta miesto zóny raz za každú jej tarifu (INTERO,
+    RIDOTTO ...), teda ho nadhodnocuje. Bez zón (chýba XML) ostáva hodnota feedu.
+    """
+    seats = [number(zone.get("avail")) for zone in parse_zones(fragment)]
+    seats = [value for value in seats if value is not None]
+    return sum(seats) if seats else fallback
 
 
 def parse_payload(payload, source_url, scraped_at=None):
@@ -192,7 +206,8 @@ def parse_payload(payload, source_url, scraped_at=None):
             "startsAt": start.isoformat(), "timeZone": "Europe/Rome",
             "bookingUrl": row.get("linkUrl"),
             "minPrice": min_price, "maxPrice": max_price,
-            "currency": "EUR", "availableSeats": number(row.get("evpAvailability")),
+            "currency": "EUR",
+            "availableSeats": zone_seats(row.get("evpTicketPrices"), number(row.get("evpAvailability"))),
             "soldTickets": None, "soldTicketsStatus": "NOT_PUBLISHED",
             "rawSource": json.dumps(row, ensure_ascii=False),
         })

@@ -9,6 +9,7 @@ from ryanair import (
     build_search_url,
     clean_codes,
     extract_offers,
+    fetch_availability,
     window_departures,
 )
 
@@ -110,6 +111,55 @@ class RyanairTests(unittest.TestCase):
             extract_offers(
                 self.payload, "VIE", "STN", date(2026, 11, 15), date(2026, 11, 15),
             )
+
+    def test_names_are_trimmed_and_local_currency_is_kept(self):
+        # Ryanair z BUD vracia "Budapest " a ceny v HUF; mena musí ostať HUF (prepočet robí ETL)
+        trip = self.payload["trips"][0]
+        trip.update(origin="BUD", originName="Budapest ", destinationName=" Milan Bergamo ")
+        self.payload["currency"] = "HUF"
+        offers = extract_offers(
+            self.payload, "BUD", "STN", date(2026, 11, 15), date(2026, 11, 15),
+        )
+        self.assertEqual(offers[0]["originCity"], "Budapest")
+        self.assertEqual(offers[0]["destinationCity"], "Milan Bergamo")
+        self.assertEqual(offers[0]["currency"], "HUF")
+        self.assertEqual(offers[0]["price"], "99.5")
+
+    def test_blank_name_falls_back_to_code(self):
+        self.payload["trips"][0]["originName"] = "   "
+        offers = extract_offers(
+            self.payload, "VIE", "STN", date(2026, 11, 15), date(2026, 11, 15),
+        )
+        self.assertEqual(offers[0]["originCity"], "VIE")
+
+    def test_transient_failure_is_retried_once(self):
+        class Response:
+            def __init__(self, status, payload=None):
+                self.status, self.ok, self.payload = status, status == 200, payload
+
+            def text(self):
+                return "error"
+
+            def json(self):
+                return self.payload
+
+        class Context:
+            def __init__(self, responses):
+                self.responses, self.calls = list(responses), 0
+                self.request = self
+
+            def get(self, url, headers=None, timeout=None):
+                self.calls += 1
+                return self.responses.pop(0)
+
+        ok = Context([Response(503), Response(200, {"trips": []})])
+        self.assertEqual(fetch_availability(ok, "url", {}, retry_delay=0), {"trips": []})
+        self.assertEqual(ok.calls, 2)
+
+        failing = Context([Response(503), Response(503), Response(200, {})])
+        with self.assertRaises(RuntimeError):
+            fetch_availability(failing, "url", {}, retry_delay=0)
+        self.assertEqual(failing.calls, 2)
 
 
 if __name__ == "__main__":

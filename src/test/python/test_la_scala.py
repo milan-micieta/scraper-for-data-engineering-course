@@ -36,7 +36,25 @@ class LaScalaTests(unittest.TestCase):
 
     def test_missing_availability_is_not_zero(self):
         del self.row["evpAvailability"]
+        del self.row["evpTicketPrices"]
         self.assertIsNone(self.parse()["availableSeats"])
+
+    def test_available_seats_count_each_zone_once_not_per_tariff(self):
+        # feed: evpAvailability = Σ zóna.avail × počet taríf (3×2 + 4×1 = 10); voľných miest je 7
+        self.row["evpAvailability"] = 10
+        self.row["evpTicketPrices"] = (
+            '<zone id="1" description="Stalls" avail="3">'
+            '<price id="a" name="INTERO" price="10000"/><price id="b" name="RIDOTTO GIOVANI" price="5000"/></zone>'
+            '<zone id="2" description="Gallery" avail="4"><price id="a" name="INTERO" price="2000"/></zone>'
+            '<zone id="3" description="Boxes" avail="0"><price id="a" name="INTERO" price="30000"/></zone>')
+        event = self.parse()
+        self.assertEqual(event["availableSeats"], 7)
+        self.assertEqual((event["minPrice"], event["maxPrice"]), ("20.00", "300.00"))
+
+    def test_without_zones_feed_availability_is_kept(self):
+        self.row["evpAvailability"] = 5
+        self.row["evpTicketPrices"] = ""
+        self.assertEqual(self.parse()["availableSeats"], 5)
 
     def test_invalid_or_empty_feed_fails(self):
         for payload in ({}, {"Table": []}, {"Table": [self.row, self.row]}):
